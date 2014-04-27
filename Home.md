@@ -443,12 +443,144 @@ checkpoint-algorithm要素はオプションのカスタムチェックポイン
 |ref|バッチアーティファクト名を指定します。|
 
 ##### 8.2.1.5.1 Checkpoint Algorithm Properties
+'properties'要素はチェックポイントアルゴリズムにプロパティ値を渡すために使用する子要素です。任意の数を指定可能です。
 
+文法:
 
-もし例外が
+```xml
+<properties>
+    <property name="{property-name}" value="{name-value}"/>
+</properties>
+```
 
+入力:
 
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
 
+### 8.2.2 Batchlet
+batchlet要素はタスク指向バッチステップを定義するもので、step要素の子要素として指定します。chunk要素とは相互排他です。batchletについての詳細は9.1.2節を参照してください。このタイプのステップはアイテム指向でない、ファイル転送やコマンド実行のような、様々なタスク実行に役立ちます。
+
+文法:
+
+```xml
+<batchlet ref="{name}"/>
+```
+
+入力:
+
+| | |
+|----|----|
+|ref|バッチアーティファクト名を指定します。|
+
+#### 8.2.2.1 Batchlet Exception Handling
+デフォルトでは、batchletタイプのステップを構成するバッチアーティファクトがバッチランタイムへ例外をスローしたとき、ジョブ実行はFAILEDステータスで終了します。ステップの完了ステータスとマッチするtransition要素の設定により、ステップ全体のデフォルトの振る舞いをオーバーライドできます。
+
+#### 8.2.2.2 Batchlet Properties
+'properties'はbatchletの子要素として指定します。batchletへプロパティ値を渡すために使用し、任意の数を指定できます。
+
+文法:
+
+```xml
+<properties>
+    <property name="{property-name}" value="{name-value}"/>
+</properties>
+```
+
+入力:
+
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
+
+### 8.2.3 Step Level Properties
+'properties'要素はstep要素の子要素として定義できます。任意のステップレベルバッチアーティファクトとバッチランタイムにプロパティを定義するために使用されます。任意の数のプロパティを定義できます。ステップレベルプロパティはStepContextランタイムオブジェクトを通して利用できます。StepContextの詳細については9.4節を参照してください。
+
+文法:
+
+```xml
+<properties
+    <property name="{property-name}" value="{name-value}"/>
+</properties>
+```
+
+入力:
+
+|name|そのスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。必須項目。|
+|value|namedプロパティ名に対応する値を指定します。妥当なXML文字列でなければなりません。必須項目。|
+
+### 8.2.4 Step Level Listeners
+ステップレベルリスナーはステップ実行をインターセプトするためにジョブのステップに指定することができます。listener要素はその目的のためにstep要素の子要素として定義できます。stepの種類に応じて以下のリスナーの種類が使用できます。
+
+* chunk step - step listener, item read listener, item process listener, item write listener, chunk listener, skip listener, and retry listener
+* batchlet step - step listener
+
+複数のリスナーをstepに指定できます。しかし、実行順序を保証するものはありません。
+
+文法:
+
+```xml
+<listeners>
+    <listener ref="{name}">
+</listeners>
+```
+
+入力:
+
+| | |
+|----|----|
+|ref|バッチアーティファクト名を指定します。|
+
+#### 8.2.4.1 Step Level Listener Properties
+'properties'要素をstep-levelリスナー要素の子要素として定義でき、リスナーへプロパティ値を渡すために使用できます。任意の数のプロパティを設定できます。
+
+文法:
+
+```xml
+<properties
+    <property name="{property-name}" value="{name-value}"/>
+</properties>
+```
+
+入力:
+
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
+
+例:
+
+```xml
+<listener ref="{name}">
+    <properties>
+        <property name="Property1" value="Property1-Value"/>
+    </properties>
+</listener>
+```
+
+### 8.2.5 Step Sequence
+最初のstep, flow, splitは、ジョブXMLで実行する最初のstep, flow, splitを定義します。"最初の(First)"の意味するところは、ジョブXMLでの定義順に沿って最初から最後に向かってパースされる、ということです。step, flow, splitの'next'属性は次に実行する要素を定義します。next属性にはstep, flow, split, decisionを定義可能で、step, flow, split要素で使用可能です。複数のstep, flow, decisionでは次に実行する要素を指定するのに"next"<i>要素</i>を代わりに使用できます。next属性とnext要素はジョブ実行要素がループするようには使用できません。
+
+文法:
+
+```xml
+<next on="{exit status}" to="{id}" />
+```
+
+入力:
+
+| | |
+|----|----|
+|on|次の要素への遷移条件となる完了ステータスを指定します。妥当なXML文字列でなければなりません。"*"と"?"をワイルドカードとして使用できます。"*"はゼロ以上の文字列で、"?"は一文字とマッチします。この設定値と完了ステータスの値が一致する必要があります。必須項目。|
+|to|次に実行されるstep, split, flow, decisionのidを指定します。妥当なXML文字列でなければなりません。同一job内で別のstep, split, flow, decisionのidを指定する必要があります。flow内のstepでは、同一flow内でidは別のstepと一致している必要があります。必須項目。|
+
+stepには複数のnext要素を指定できます。複数のnext要素が指定された場合、その順序は最も一致するものからそうでないものとなります(*1)。完了ステータスがnext要素とマッチするものが見つかるまでそれぞれ比較されます。next要素が指定されるとき、すべての取りうる完了ステータスが設定されていなければなりません。もし完了ステータスがnext要素のいずれにもマッチしない場合、ジョブは失敗状態で終了します。
+
+ *1 原文はfrom most specific to least specific
 
 妥当なXML文字列でなければなりません。
 オプション項目で、デフォルトは<i>true</i>です。
