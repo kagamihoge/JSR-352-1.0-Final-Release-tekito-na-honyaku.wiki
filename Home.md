@@ -723,6 +723,31 @@ partition mapperはパーティーションステップのスレッド数とパ�
 |value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
 
 #### 8.2.6.4 Partition Reducer
+パーティーションステップはオプションのpartition reducerを実行できます。partition reducerはパーティーション処理におけるある種の処理単位の範囲を提供します(*1)。partition reducerを通してパーティーションステップのライフサイクルにプログラミング的なインターセプトが可能です。reducer要素はPartitionReducerバッチアーティファクトの参照を指定し、詳細は9.5.2節を参照してください。
+
+'reducer'要素は'partition'要素の子要素です。
+
+文法:
+
+```xml
+<reducer ref="{name}">
+```
+
+入力:
+
+| | |
+|----|----|
+|ref|バッチアーティファクト名を指定します。|
+
+例:
+
+```xml
+<partition>
+    <reducer ref="MyStepPartitionReducer"/>
+</partition>
+```
+
+ *1 unit of work demarcation around the processing of the partitionsってどう訳すと自然なんですかね……
 
 
 
