@@ -749,8 +749,160 @@ partition mapperはパーティーションステップのスレッド数とパ�
 
  *1 unit of work demarcation around the processing of the partitionsってどう訳すと自然なんですかね……
 
+##### 8.2.6.4.1 Partition Reducer Properties
+'properties'要素はPartitionReducer要素の子要素として指定します。PartitionReducerバッチアーティファクトにプロパティ値を渡すために使用され、任意の数のプロパティを指定できます。
+
+文法:
+
+```xml
+<properties>
+    <property name="{property-name}" value="{ name-value}"/>
+</properties>
+```
+
+入力:
+
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
+
+#### 8.2.6.5 Partition Collector
+Partition Collectorは、分析用途で各パーティーションからステップのPartition Analyzerへ中間結果を送出するのに役立ちます。それぞれのPartition Collectorインスタンスはステップのパーティーションを実行をそれぞれのスレッドで実行します。collectorはチャンクステップの各チェックポイントの終了時とパーティションの終了時に呼び出されます。また、バッチレットステップではパーティーション終了時に一度だけ呼び出されます。collectorはJava Serializableオブジェクトを返され、ステップのPartition Analyzerへと渡されます。Partition Analyzerの詳細については9.5.4節を参照してください。collector要素はPartitionCollectorバッチアーティファクトの参照を指定し、その詳細は9.5.3節を参照してください。
+
+'collector'要素は'partition'要素の子要素です。
+
+文法:
+
+```xml
+<collector ref="{name}">
+```
+
+入力:
+
+| | |
+|----|----|
+|ref|バッチアーティファクト名を指定します。|
+
+例:
+
+```xml
+<partition>
+    <collector ref="MyStepCollector"/>
+</partition>
+```
+
+##### 8.2.6.5.1 Partition Collector Properties
+'properties'要素はcollector要素の子要素として指定します。PartitionCollectorバッチアーティファクトにプロパティ値を渡すために使用され、任意の数のプロパティを指定できます。
+
+文法:
+
+```xml
+<properties>
+    <property name="{property-name}" value="{ name-value}"/>
+</properties>
+```
+
+入力:
+
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
+
+#### 8.2.6.6 Partition Analyzer
+Partition AnalyzerはステップのPartition Collector経由で送出された各パーティーションからの中間結果を受け取ります。Partition analyzerはステップのメインスレッドで動作し、データの収集ポイントとして機能します。PartitionAnalyzerはまた、各パーティーションが終了したときその完了ステータスで制御を受け取ります、analyzerはステップ用に、個々のパーティーションの結果に基づく、完了ステータスのカスタムハンドリング実装をすることができます。analyzer要素はPartitionAnalyzerバッチアーティファクトの参照を指定し、詳細は9.5.4節を参照してください。
+
+文法:
+
+```xml
+<analyzer ref="{name}">
+```
+
+入力:
+
+| | |
+|----|----|
+|ref|バッチアーティファクト名を指定します。|
+
+例:
+
+```xml
+<partition>
+   <analyzer ref="MyStepAnalyzer"/>
+</partition>
+```
+
+##### 8.2.6.6.1 Partition Analyzer Properties
+'properties'要素はanalyzer要素の子要素として指定します。PartitionAnalyzerバッチアーティファクトにプロパティ値を渡すために使用され、任意の数のプロパティを指定できます。
+
+文法:
+
+```xml
+<properties>
+    <property name="{property-name}" value="{ name-value}"/>
+</properties>
+```
+
+入力:
+
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
+
+### 8.2.7 Step Exception Handling
+ステップ処理中にステップレベルアーティファクトによってスローされた未処理例外は、ジョブとステップをFAILEDバッチステータスで終了させます。
+
+## 8.3 Flow
+flowは一単位として実行する一連の処理要素を定義します。flowが終了するとき、flow全体が次の実行要素に遷移します。flowはstep, split, decision, 別のflowに遷移できます。flowはstep, flow, decision, split実行要素を含めることができます。decisionについての詳細は8.5節、splitの詳細については8.4節を参照してください。flow内の実行要素はその内部の要素間でのみ遷移が可能で、flow外の要素へは遷移できません。また、flowはtransition要素のnext, stop, fail, endを含むめることができます。transition要素の詳細については8.6節を参照してください。
+
+文法:
+
+```xml
+<flow id="{name}"next="{flow-id|step-id|split-id|decision-id}">
+    <step> ... </step> ...
+</flow>
+```
+
+入力:
+
+| | |
+|----|----|
+|id|識別用途としてflowの論理名を指定します。妥当なXML文字列でなければなりません。必須項目。|
+|next|このステップが完了したあとに起動するstep, flow, split, decisionを指定します。妥当なXML文字列でなければなりません。オプション項目で、デフォルトはそのflowがジョブの最終実行要素になります。注意点として、next属性はステップ内でループするような指定をすることできません。|
+
+## 8.4 Split
+splitは同時実行するflowの組み合わせを定義します。splitは子要素にflow要素のみ含められます。flowの詳細については8.3節を参照してください。それぞれのflowはそれぞれのスレッドで動作します。すべてのflowが完了するとsplitは終了されます。splitが終了したとき、split全体が次の実行要素へと遷移します。splitはstep, flow, decision, 別のsplitへ遷移できます。
+
+文法:
+
+```xml
+<split id="{name}"next="{flow-id|step-id|split-id|decision-id}">
+    <flow> ... </flow> ...
+</split>
+```
+
+入力:
+
+| | |
+|----|----|
+|id|識別用途としてsplitの論理名を指定します。妥当なXML文字列でなければなりません。必須項目。|
+|next|このステップが完了したあとに起動するstep, flow, split, decisionを指定します。妥当なXML文字列でなければなりません。オプション項目で、デフォルトはそのsplitがジョブの最終実行要素になります。注意点として、next属性はステップ内でループするような指定をすることできません。|
+
+splitの終了処理:
+
+1. 各flowの最後のstepがCOMPLETEDバッチステータスで終了した場合、splitは"to"属性で指定される実行要素に遷移します。
+1. または、一つ以上のflowの最終ステップがFAILEDバッチステータスで終了した場合、jobはFAILEDバッチステータスで終了します。job完了ステータスは、このような方法で終了する最初のフローの最終ステップの完了ステータスが設定されます。
+1. または、
 
 
+splitは
+
+
+
+
+各パーティーションから
 
 
 妥当なXML文字列でなければなりません。
