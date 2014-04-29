@@ -892,21 +892,99 @@ splitは同時実行するflowの組み合わせを定義します。splitは子
 
 splitの終了処理:
 
-1. 各flowの最後のstepがCOMPLETEDバッチステータスで終了した場合、splitは"to"属性で指定される実行要素に遷移します。
-1. または、一つ以上のflowの最終ステップがFAILEDバッチステータスで終了した場合、jobはFAILEDバッチステータスで終了します。job完了ステータスは、このような方法で終了する最初のフローの最終ステップの完了ステータスが設定されます。
-1. または、
+1. すべてのflowの最後のstepがCOMPLETEDバッチステータスで終了した場合、splitは"to"属性で指定される実行要素に遷移します。
+1. 上記条件を満たさず、一つ以上のflowの最終ステップがFAILEDバッチステータスで終了した場合、jobはFAILEDバッチステータスで終了します。job完了ステータスはこのような方法で終了した最初のflowの最終ステップの完了ステータスが設定されます。
+1. 上記条件を満たさず、一つ以上のflowの最終ステップがSTOPPEDバッチステータスで終了した場合、jobはSTOPPEDバッチステータスで終了します。job完了ステータスはこのような方法で終了した最初のflowの最終ステップの完了ステータスが設定されます。
+(*1)
+
+ *1 訳がビミョーだがjava eeチュートリアルによると、全フローがCOMPLETEDならCOMPLETED、フローのいずれかがFAILEDならFAILED、フローのいずれかがSTOPPEDでありFAILEDが一つも無いならSTOPPED、ということらしい。
+
+## 8.5 Decision
+条件分岐(decision)は、step, flow, split間の実行順序を決定する方法をカスタマイズするために使用します。decision要素はstep, flow, splitの後に指定します。jobは任意の数のdecision要素を使用できます。decision要素は、別のdecision, jobレベルのstep, splitの"next"属性に指定できます。decisionはdeciderバッチアーティファクト（9.6節参照）を必要とします。deciderの目的は次の遷移先を決定することです。decisionは遷移先を選択するためにtransition要素stop, fail, end, nextのいずれかを使用できます。transition要素の詳細については8.6節を参照してください。deciderは遷移先選択を調整するために新規の完了ステータスを設定できます。
+
+文法:
+
+```xml
+<decision id="{name}" ref="{ref-name}">
+```
+
+入力:
+
+| | |
+|----|----|
+|id|識別用途としてdecisionの論理名を指定します。妥当なXML文字列でなければなりません。必須項目。|
+|ref|バッチアーティファクト名を指定します。|
+
+例:
+
+```xml
+<decision id="AfterFlow1" ref="MyDecider">
+...
+</decision>
+```
+
+### 8.5.1 Decision Properties
+'properties'要素はdecision要素の子要素として指定しますdeciderにプロパティ値を渡すために使用され、任意の数のプロパティを指定できます。
+
+文法:
+
+```xml
+<properties>
+    <property name="{property-name}" value="{ name-value}"/>
+</properties>
+```
+
+入力:
+
+| | |
+|----|----|
+|name|このスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。関連付けられたバッチアーティファクトのnamedなプロパティとマッチする場合、その値はこのプロパティに関連付けられます。もしそうでない場合、無視されます。必須項目。|
+|value|namedなプロパティと対応する値。妥当なXML文字列でなければなりません。必須項目。|
+
+### 8.5.2 Decision Exception Handling
+decisionハンドリング中に実行されたバッチアーティファクトによってスローされたすべての例外はバッチステータスFAILEDでjobを終了させます。この例外はjobレベルリスナーから参照可能です。
+
+## 8.6 Transition Elements
+transition要素は、step, flow, split, decisionのスコープ内で、job実行の終了またはジョブ実行順序の指示をすることができます。4つのtransition要素があり、
+
+1. next - 実行順序の次の要素を実行する。
+1. fail - FAILEDバッチステータスでjobを終了させる。
+1. end - COMPLETEDバッチステータスでjobを終了させる。
+1. stop - STOPPEDバッチステータスでjobを終了させる。
+
+fail, end, stopはjob実行を終了させるので"終端要素(terminating elements)"と見なすことができます。
+
+### 8.6.1 Next Element
+next要素は現在のdecisionから次の実行要素へ遷移するために使用します。現在のスコープ内で複数のnext要素を指定できます。
+
+文法:
+
+```xml
+<next on="{exit status}" to="{step id | flow id | split id}"/>
+```
+
+入力:
+
+| | |
+|----|----|
+|on|このnext要素(*1)が有効となる完了ステータス値を指定します。妥当なXML文字列でなければなりません。ワイルカード"*"と"?"が使用できます。"*"はゼロ文字以上の文字列とマッチし、"?"は1つの文字とマッチします。この設定値と完了ステータスの値が一致する必要があります。必須項目。|
+|to|このdecisionの次の遷移先となるjobレベルのstep, flow, splitを指定します。妥当なXML文字列でなければなりません。必須項目。注意点として、バッチジョブでループを引き起こすような要素を遷移先としてtoに設定することはできません。|
+
+例:
+
+```xml
+<step id="Step1">
+    <next on="*" to="Step2"/>
+</decision>
+```
+
+ *1 原文では end elementになっているがnext elementの間違いと思われる。
 
 
-splitは
 
 
-
-
-各パーティーションから
 
 
 妥当なXML文字列でなければなりません。
 オプション項目で、デフォルトは<i>true</i>です。
 必須項目。
-
-ジョブの起動かリスタート
