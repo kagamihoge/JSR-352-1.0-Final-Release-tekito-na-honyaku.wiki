@@ -1088,9 +1088,84 @@ stepのバッチステータスは、バッチランタイムによってまず�
 step終了時の動作はtransition要素のfail, end, stopを使用したジョブXMLで任意に設定可能です。また、これらの要素は完了ステータスを設定できます。注意点として、StepContextオブジェクト経由で完了ステータスの設定をプログラミングすると、要素での完了ステータス設定を上書きします。
 
 ### 8.7.2 Exit Status for Partitioned Steps
+パーティーションstepの完了ステータスはstepと同様のルールに従いますが、個々のパーティーションを処理するバッチアーティファクトによって完了ステータスが設定される場合は除きます。この意味するところは、非パーティーションstepと同様に、stepの完了ステータスは下記によって設定される、ということです。
+
+1. transition要素stop, end, fail
+1. StepContext
+
+もし完了ステータスが設定されない場合、非パーティーションstepと同様に、バッチステータスがデフォルトで設定されます。
+
+パーティションbatchletでは、パーティーションを処理するスレッドそれぞれが別々の完了ステータスを返せます。パーティーションcollectorが別々の完了ステータスをstepの最終完了ステータスへと集約するために使用される場合を除いて、それらの完了ステータスは無視されます。
+
+バッチランタイムはパーティーションごとにStepContextのクローンを保持し続けます。パーティーションを処理するスレッド上で動作するどのバッチアーティファクトでも、StepContextクローンを通して別々の完了ステータスを設定できます。パーティーションcollectorが別々の完了ステータスをstepの最終完了ステータスへと集約するために使用される場合を除いて、それらの完了ステータスは無視されます。
+
+## 8.8 Job XML Substitution
+ジョブXMLは任意の属性値の一部を代替させる仕組みをサポートしています。以下のEL式はすべての属性でサポトートされています。
+
+```xml
+<attribute-value> ::= ' " ' <principle-value-expression> [<default-expression>] ' " '
+49
+<principle-value-expression> ::= <value-expression>
+
+<value-expression> ::= "#{"<operator-expression>"}" | <string-literal> [ <value-expression> ]
+<default-expression> ::= "?:" <value-expression> ";"
+<operator-expression> ::= <operator1> | <operator2> | <operator3> | <operator4> | <operator5>
+
+<operator1> ::= "jobParameters" "[" <target-name> "]"
+<operator2> ::= "jobProperties" "[" <target-name> "]"
+<operator3> ::= "systemProperties" "[" <target-name> "]"
+<operator4> ::= "partitionPlan" "[" <target-name> "]"
+
+<target-name> ::= " ' " <string-literal> " ' "
+```
+
+<string-literal> 妥当なXML文字列のことです。
+
+### 8.8.1 Substitution Processing Rules
+代替表現(Substitution expressions)はjobの開始時とリスタート時の両方で処理されます。すべての代替表現はjobが開始かリスタートされる前に解決されていなければなりません。ただし、遅延解決(deferred resolution)のpartitionPlan操作は除きます。詳細は8.8.1.4を参照してください。代替表現の解決後、得られたXMLドキュメントは13節で概要が記されているジョブ定義言語XSDに従って妥当性のチェックが行われます。
+
+代替表現は、パラメーター名の指定や代替表現演算子を通して、ジョブパラメーターやジョブプロパティを参照可能です。この名前は、一般的には"ターゲット名(target name)"という代替表現の文法で呼ばれています。代替表現演算子は4つあります。
+
+1. jobParameters - ジョブパラメーターからnamedパラメーターを使用するために指定する。
+1. jobProperties - ジョブプロパティの中からnamedプロパティを使用するために指定する。
+1. systemProperties - システムプロパティの中からnamedプロパティを使用するために指定する。
+1. partitionPlan - パーティーションstepのpartition planからnamedプロパティを使用するために指定する。
+
+#### 8.8.1.1 jobParameters Substitution Operator
+jobParameters代替表現演算子は指定されたターゲット名のジョブパラメータ値を解決します。
+
+#### 8.8.1.2 jobProperties Substitution Operator
+jobProperties代替表現演算子は指定されたターゲット名のジョブプロパティ値を、指定されたターゲット名が見つかるまでスコープの最も内側から外側へ定義されたプロパティを再帰的に探索することによって、解決します。
+
+例:
+
+バッチランタイムは以下のようにしてjobProperties代替表現演算子の解決を試みます。まずchunk定義のchunkプロパティを検索し、その次に（もし存在すれば）stepプロパティを探索し、その次に（もし存在すれば）jobプロパティを検索します。検索は指定されたターゲット名が最初に発見されたところで停止します。
+
+```xml
+<job id="job1">
+    <properties>
+        <property name="filestem" value="postings"/>
+    </properties>
+    <step id="step1">
+        <chunk>
+            <properties>
+                <property name="infile.name" value="#{jobProperties['filestem']}.txt"/>
+            </properties>
+        </chunk>
+    </step>
+</job>
+```
+
+"infile.name"プロパティの値は解決されて"postings.txt"になります。
+
+#### 8.8.1.3 systemProperties Substitution Operator
 
 
-オプションで
+パーティションbatchletかchunkでは、
+
+
+
+
 
 
 妥当なXML文字列でなければなりません。
