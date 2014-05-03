@@ -1159,12 +1159,91 @@ jobProperties代替表現演算子は指定されたターゲット名のジョ�
 "infile.name"プロパティの値は解決されて"postings.txt"になります。
 
 #### 8.8.1.3 systemProperties Substitution Operator
+systemProperties代替表現演算子は指定されたターゲット名のシステムプロパティを解決します。
+
+#### 8.8.1.4 partitionPlan Substitution Operator
+partitionPlan代替表現演算子は指定されたターゲット名のpartition planプロパティをPartitionMapperが返すPartitionPlanから解決します。Partition planプロパティのスコープはpartition planが定義されたstepのみです。partitionPlan演算子はパーティーション実行が始まる前に各パーティションごとにそれぞれ解決されます。
+
+例として下記のようにjob1でjobが与えられる場合:
+
+```xml
+<job id="job1">
+    <step id="step1">
+        <chunk>
+            <itemReader ref="MyReader>
+                <properties>
+                    <property name="infile.name"
+                              value="file#{partitionPlan['partitionNumber']}.txt"/>
+                </properties>
+            </itemReader>
+            <itemWriter ref="MyWriter"/>
+            <partition>
+                <mapper ref="MyMapper"/>
+            </partition>
+        </chunk>
+    </step>
+</job>
+```
+
+MyMapperの実装は下記の通り:
+
+```java
+public class MyMapper implements PartitionMapper {
+    public PartitionPlan mapPartitions() {
+        PartitionPlanImpl pp= new PartitionPlanImpl();
+        pp.setPartitions(2);
+        Properties p0= new Properties();
+        p0.setProperty("partitionNumber", "0");
+        Properties p1= new Properties();
+        p1.setProperty("partitionNumber", "1");
+        Properties[] partitionProperties= new Properties[2];
+        partitionProperties[0]= p0;
+        partitionProperties[1]= p1;
+        pp.setPartitionProperties(partitionProperties);
+        return pp;
+    }
+}
+```
+
+step1のchunkはパーティーション2つで実行され、itemReaderのプロパティ"infile.name"はパーティーション0と1により"file0.txt"と"file1.txt"に解決されます。
+
+#### 8.8.1.5 Substitution Expression Default
+代替表現には"?:"演算子を使用してデフォルト値を使えます。代替表現が空文字""に解決される場合には、デフォルトが適用されます。
+
+#### 8.8.1.6 Property Resolution Rule
+代替表現演算子で定義されるプロパティは代替表現で使用される前に定義されている必要があります。
+
+例:
+
+* 解決可能なプロパティ参照(Resolvable Property Reference)
+
+バッチランタイムはプロパティへの代替参照が定義済みの場合に解決できます。以下の例では、プロパティ"tmpfile.name"で使用される前にプロパティ"infile.name"が定義されています。これは解決可能な参照です。例:
+
+```xml
+<property name="infile.name" value="in.txt" />
+<property name="tmpfile.name" value="#{jobProperties['infile.name']}.tmp" />
+```
+
+バッチランタイムは指定されたプロパティ参照が解決された値で解決可能な参照を解決します。
+
+* 解決不能なプロパティ参照(Unresolvable Property Reference)
+
+バッチランタイムはプロパティへの代替参照が定義済みでない場合に解決できません。以下の例では、プロパティ"tmpfile.name"で使用された後にプロパティ"infile.name"が定義されています。これは解決不能な参照です。例:
+
+```xml
+<property name="tmpfile.name" value="in.txt#{jobProperties[''infile.name]}" />
+<property name="infile.name" value="in.txt" />
+```
+
+バッチランタイムはXMLの解決不能な参照は空文字""として解決します。
+
+#### 8.8.1.7 Undefined Target Name Rule
 
 
-パーティションbatchletかchunkでは、
 
 
 
+参照された後に初めて
 
 
 
