@@ -1238,12 +1238,290 @@ step1のchunkはパーティーション2つで実行され、itemReaderのプ�
 バッチランタイムはXMLの解決不能な参照は空文字""として解決します。
 
 #### 8.8.1.7 Undefined Target Name Rule
+代替表現演算子が未定義のターゲット名を指定するとXML上で空文字が割り当てられます。
+
+#### 8.8.1.8 Job Restart Rule
+jobパラメータはjobのリスタート時に指定可能です。代替表現の解決はリスタートごとに行われます。jobリスタート間でジョブXML属性で使われている値を変更することが可能です。すべての代替表現は最初の開始時もリスタート時も同じ方法で解決します。ただ、パーティーションstepのパーティーション数には特別なルールが存在します。
+
+<U>partition planにおけるパーティーション数</U>
+
+バッチランタイムは、最初にstepが試行されたときに、パーティーションstepのパーティーション数を決定します。直前のjob実行がリスタートされると、バッチランタイムはこの決定を覚えており次回のjob実行時のstepに適用します。この決定は代替表現によって変更できません。しかし、PartitionPlanオブジェクトの"override"オプションを指定したPartitionMapperを通してならば変更が可能です。PartitionPlanクラスの詳細については10.9.4節を参照してください。
+
+### 8.8.2 Examples
+* ```<property name="infile.name" value="in.txt" />```  
+解決されるプロパティ：infile.name="in.txt"  
+* ```<property name="infile.name" value="#{jobParameters['infile.name']}" />```  
+解決されるプロパティ：infile.name=jobパラメータinfile.nameの値
+* ```<property name="infile.name" value="#{systemProperties['infile.name']}" />```  
+解決されるプロパティ：infile.name=システムプロパティinfile.nameの値
+* ```<property name="infile.name" value="#{jobProperties['infile.name']}" />```  
+解決されるプロパティ：infile.name=jobプロパティinfile.nameの値
+* ```<property name="infile.name" value="#{partitionPlan['infile.name']}" />```  
+解決されるプロパティ：infile.name=現在のパーティーションのpartition planのinfile.nameの値
+* ```<property name="infile.name" value="#{jobParameters['infile.name']}?:in.txt;" />```  
+解決されるプロパティ：infile.name =jobパラメータinfile.nameの値かもしjobパラメータinfile.nameが未定義ならば"in.txt"
+
+# 9 Batch Programming Model
+バッチプログラミングモデルは、インタフェース、中小クラス、フィールドアノテーションによって定義されています。インタフェースはバッチアプリケーションとバッチランタイムの本質的な契約関係を定義しています。多くのインタフェースは開発者の手間を省くためにいくつかのメソッドのデフォルト実装をした抽象クラスもまた持っています。
+
+## 9.1 Steps
+stepはchunkかbatchletのどちらかです。
+
+### 9.1.1 Chunk
+chunkタイプのstepはreader-processor-writerバッチパターンとチェックポイントを使用したアイテム指向処理を実行します。
+
+#### 9.1.1.1 ItemReader Interface
+ItemReaderはchunk stepでアイテムを読み込むために使用されます。ItemReaderはchunkタイプstepを構成する三つのバッチアーティファクトの一つです。他の二つはItemProcessorとItemWriterです。
+
+ItemReaderインタフェースはItemReaderバッチアーティファクトを実装するために使用します。
+
+```java
+package javax.batch.api.chunk;
+
+import java.io.Serializable;
+
+/**
+ * ItemReaderはchunk処理においてアイテム読み込むを行うバッチアーティファクトを定義します。
+ */
+public interface ItemReader {
+
+    /**
+     * openメソッドはアイテムを読み込むためのreaderを準備します。
+     * 
+     * 入力パラメーターは与えられたjobインスタンスでこのreaderの最後のチェックポイントを表現しています。
+     * 
+     * チェックポイントデータはこのreaderによって定義され、また、checkpointInfoメソッドによって提供されます。
+     * チェックポイントデータはリスタート時にアイテム読み込みを再開する必要がある情報とは何かをreaderに提供します。
+     * 初回起動時にはチェックポイントの値はnullが渡されます。
+     * 
+     * @param checkpoint 最後のチェックポイントを定義
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public void open(Serializable checkpoint) throws Exception;
+
+    /**
+     * closeメソッドはItemReaderの使用終了を意味します。readerは必要なクリーンアップ処理を自由に行えます。
+     * 
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public void close() throws Exception;
+
+    /**
+     * readItemメソッドはchunk処理における次のアイテムを返します。
+     * nullはそれ以上アイテムが無いことを示し、また、現在のchunkがコミットされてstepが終了することを意味します。
+     * 
+     * @return 次のアイテムかnull
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public Object readItem() throws Exception;
+
+    /**
+     * checkpointInfoメソッドはこのreaderにおける現在のチェックポイントデータを返します。
+     * chunkのチェックポイントがコミットされる前に呼び出されます。
+     * 
+     * @return チェックポイントデータ
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public Serializable checkpointInfo() throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk;
+
+import java.io.Serializable;
+
+/**
+ * AbstractItemReaderはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public abstract class AbstractItemReader implements ItemReader {
+
+    /**
+     * もしItemReaderがopen時に処理を必要とするならこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * @param checkpoint このitemReaderの最後のチェックポイント（たいていはnull）
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public void open(Serializable checkpoint) throws Exception {
+    }
+    
+    /**
+     * もしItemReaderがclose時に処理を必要とするならこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public void close() throws Exception {
+    }
+
+    /**
+     * このメソッドでItemReaderの読み込みロジックを実装します。
+     * @return 次のアイテムかnull
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public abstract Object readItem() throws Exception;
+
+    /**
+     * もしItemReaderがチェックポイントをサポートするならこのメソッドをオーバーライドします。
+     * デフォルト実装はnullを返します。
+     * @return チェックポイントデータ
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public Serializable checkpointInfo() throws Exception {
+        return null;
+    }
+}
+
+```
+
+#### 9.1.1.2 ItemProcessor Interface
+ItemProcessorはchunk stepにおけるアイテム処理に使用されます。ItemProcessorはchunkタイプstepを構成する三つのバッチアーティファクトの一つです。ItemProcessorはchunkタイプstepではオプションのアーティファクトです。他の二つはItemReaderとItemWriterです。
+
+ItemProcessorインタフェースはItemProcessorバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.chunk;
+
+/**
+ * ItemProcessorはchunk処理において入力アイテムを処理して出力アイテムを生成するために使用されます。
+ */
+public interface ItemProcessor {
+
+    /**
+     * processItemメソッドはchunk stepの一部分です。
+     * readerから入力アイテム受け取り、writerに渡されるアイテムが戻り値になります。
+     * 戻り値nullは、そのアイテムの処理を継続しないことを意味します。
+     * これはprocessItemで不要な入力アイテムをフィルタできること意味します。
+     * 
+     * @param item 処理する入力アイテムを指定します
+     * @return 書き込むアイテムを出力します
+     * @throws Exception もしエラーが発生した場合
+     */
+    public Object processItem(Object item) throws Exception;
+}
+
+```
+
+#### 9.1.1.3 ItemWriter Interface
+ItemWriterはchunk stepにおける出力アイテムのリストを書き込むために使用されます。ItemWriterはchunkタイプstepを構成する三つのバッチアーティファクトの一つです。他の二つはItemProcessorとItemReaderです。
+
+ItemWriterインタフェースはItemWriterバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.chunk;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * ItemWriterはchunk処理におけるアイテムのリストを書き込むバッチアーティファクトを定義します。
+ */
+public interface ItemWriter {
+    /**
+     * openメソッドはアイテムを書き込むためのwriterを準備します。
+     * 
+     * 入力パラメーターは与えられたjobインスタンスでこのwriterの最後のチェックポイントを表現しています。
+     * チェックポイントデータはこのwriterによって定義され、また、checkpointInfoメソッドによって提供されます。
+     * チェックポイントデータはリスタート時にアイテム書き込むを再開する必要がある情報とは何かをwriterに提供します。
+     * 初回起動時にはチェックポイントの値はnullが渡されます。
+     * 
+     * @param checkpoint 最後のチェックポイントを定義
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public void open(Serializable checkpoint) throws Exception;
+
+    /**
+     * closeメソッドはItemWriterの使用終了を意味します。writerは必要なクリーンアップ処理を自由に行えます。
+     * 
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public void close() throws Exception;
+
+    /**
+     * writeItemsメソッドは現在のchunkにおけるアイテムのリストを書き込みます。
+     * 
+     * @param items 書き込むためのアイテムのリストを指定する
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public void writeItems(List<Object> items) throws Exception;
+
+    /**
+     * checkpointInfoメソッドはこのwriterにおける現在のチェックポイントデータを返します。
+     * chunkのチェックポイントがコミットされる前に呼び出されます。
+     * 
+     * @return チェックポイントデータ
+     * @throws Exception 任意のエラーでスローされる例外
+     */
+    public Serializable checkpointInfo() throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * AbstractItemWriterはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public abstract class AbstractItemWriter implements ItemWriter {
+
+    /**
+     * もしItemWriterがopen時に処理を必要とするならこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * 
+     * @param checkpoint このItemWriterの最後のチェックポイント（たいていはnull）
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public void open(Serializable checkpoint) throws Exception {
+    }
+
+    /**
+     * もしItemWriterがclose時に処理を必要とするならこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * 
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public void close() throws Exception {
+    }
+
+    /**
+     * このメソッドでItemWriterの書き込むロジックを実装します。
+     * 
+     * @param items 書き込むアイテムのリストを指定
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public abstract void writeItems(List<Object> items) throws Exception;
+
+    /**
+     * もしItemWriterがチェックポイントをサポートするならこのメソッドをオーバーライドします。
+     * デフォルト実装はnullを返します。
+     * 
+     * @return チェックポイントデータ
+     * @throws Exception もしエラーが発生した場合
+     */
+    @Override
+    public Serializable checkpointInfo() throws Exception {
+        return null;
+    }
+
+}
+
+```
+
+#### 9.1.1.4 CheckpointAlgorithm Interface
 
 
 
-
-
-参照された後に初めて
 
 
 
