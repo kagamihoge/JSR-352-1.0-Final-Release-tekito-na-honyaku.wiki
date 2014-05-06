@@ -1519,7 +1519,181 @@ public abstract class AbstractItemWriter implements ItemWriter {
 ```
 
 #### 9.1.1.4 CheckpointAlgorithm Interface
+CheckpointAlgorithmはchunk stepのためのチェックポイントポリシーのカスタム実装を行います。CheckpointAlgorithmインタフェースはCheckpointAlgorithmバッチアーティファクトと実装するために使用されます。
 
+```java
+package javax.batch.api.chunk;
+
+/**
+ * CheckpointAlgorithmはchunk stepのためのチェックポイントポリシーのカスタム実装を提供します。
+ */
+public interface CheckpointAlgorithm {
+
+    /**
+     * チェックポイントタイムアウトの確立目的で新しいチェックポイントインターバルの開始時に呼び出されます。
+     * このメソッドは次のチェックポイントトランザクションが開始する前に呼び出されます。
+     * このメソッドは次のチェックポイントトランザクションに使用されるタイムアウト値となる整数値を返します。
+     * このメソッドはジョブ定義の外側の情報に基づいてチェックポイントタイムアウトの設定を自動化するのに役立ちます。
+     * 
+     * (*1)
+     * @return 次のチェックポイントインターバルで使用するためのタイムアウトインターバル値
+     * @throws Exception もしエラーが発生した場合
+     */
+    public int checkpointTimeout() throws Exception;
+
+    /**
+     * beginCheckpointメソッドは次のチェックポイントインターバルが開始される前に呼び出されます。
+     * 
+     * @throws Exception もしエラーが発生した場合
+     */
+    public void beginCheckpoint() throws Exception;
+
+    /**
+     * isReadyToCheckpointメソッドは、現時点が現在のchunkでチェックポイント処理を行うタイミングかどうかを決定するために、
+     * 各アイテムの処理後に、バッチランタイムによって呼び出されます。
+     * 
+     * @return 現時点でチェックポイント処理をするかどうかを示す。
+     * @throws Exception もしエラーが発生した場合
+     */
+    public boolean isReadyToCheckpoint() throws Exception;
+
+    /**
+     * endCheckpointメソッドは現在のチェックポイントが終了した後に呼び出されます。
+     * 
+     * @throws Exception もしエラーが発生した場合
+     */
+    public void endCheckpoint() throws Exception;
+}
+```
+
+```java
+package javax.batch.api.chunk;
+
+/**
+ * AbstractCheckpointAlgorithmはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractCheckpointAlgorithm implements CheckpointAlgorithm {
+
+    /**
+     * もしCheckpointAlgorithmがチェックポイントタイムアウトを確立するならこのメソッドをオーバーライドします。
+     * デフォルト実装はランタイム環境が許容する最大のタイムアウトを意味する0を返します。
+     * 
+     * @return 次のチェックポイントインターバルで使用するためのタイムアウトインターバル
+     * @throws もしエラーが発生した場合
+     */
+    @Override
+    public int checkpointTimeout() throws Exception {
+        return 0;
+    }
+
+    /**
+     * チェックポイント開始前にCheckpointAlgorithmで実行する何がしかのためにこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * 
+     * @throws もしエラーが発生した場合
+     */
+    @Override
+    public void beginCheckpoint() throws Exception {
+    }
+
+    /**
+     * チェックポイントがその時点でされるかどうかを決定するためのロジックをこのメソッドで実装します。
+     * 
+     * @return 現時点でチェックポイント処理をするかどうかを示す。
+     * @throws もしエラーが発生した場合
+     */
+    @Override
+    public boolean isReadyToCheckpoint() throws Exception {
+        return false;
+    }
+
+    /**
+     * チェックポイント終了後にCheckpointAlgorithmで実行する何がしかのためにこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * 
+     * @throws もしエラーが発生した場合
+     */
+    @Override
+    public void endCheckpoint() throws Exception {
+    }
+
+}
+
+```
+
+ *1 原文のcheckpointTimeout()には引数が無いのに@paramがあり謎。
+
+### 9.1.2 Batchlet Interface
+batchletタイプのstepは環境独自のバッチパターンの実装を行います。このバッチパターンは一度呼び出されると、完了するまで実行され、完了ステータスを返します。
+
+BatchletインタフェースはBatchletバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api;
+
+/**
+ * batchletは、chunk指向アプローチとは全く異なるバックグラウンド処理のために使用される、stepのタイプの一つです。
+ * <p>
+ * 仕様に沿ったbatchletは停止リクエストをstopメソッド実装によって応えます。
+ */
+public interface Batchlet {
+
+    /**
+     * processメソッドはbatchletの動作です。もしこのメソッドが例外をスローする場合、batchlet
+     * stepはバッチステータスFAILEDで終了します。
+     * 
+     * @return 完了ステータスのstring
+     * @throws Exception もしエラーが発生した場合。
+     */
+    public String process() throws Exception;
+
+    /**
+     * stopメソッドはJobOperator.stop()メソッド処理の一部としてバッチランタイムから呼び出されます。
+     * このメソッドはbatchletのprocessメソッドが実行中のスレッド以外のスレッドで呼び出されます。
+     * 
+     * @throws Exception もしエラーが発生した場合。
+     */
+    public void stop() throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api;
+
+/**
+ * AbstractBatchletはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractBatchlet implements Batchlet {
+
+    /**
+     * このメソッドでbatchletのロジックを実装します。
+     * 
+     * @return 完了ステータスのstring
+     * @throws Exception もしエラーが発生した場合。
+     */
+    @Override
+    public String process() throws Exception {
+        return null;
+    }
+
+    /**
+     * もしbatchletがJobOperator.stop()への応答として終了する場合にこのメソッドをオーバーライドします。
+     * デフォルト実装は何もしません。
+     * 
+     * @throws Exception もしエラーが発生した場合。
+     */
+    @Override
+    public void stop() throws Exception {
+    }
+
+}
+
+```
+
+<U>プログラミングガイドライン</U>
+
+JobOperator.stopが呼び出されるとき、良い設計のbatchletは潔く(gracefully)停止します。stop処理の詳細な情報については11.13節を参照してください。
 
 
 
