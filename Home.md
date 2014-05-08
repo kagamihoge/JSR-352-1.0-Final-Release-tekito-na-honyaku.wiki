@@ -1695,7 +1695,471 @@ public class AbstractBatchlet implements Batchlet {
 
 JobOperator.stopが呼び出されるとき、良い設計のbatchletは潔く(gracefully)停止します。stop処理の詳細な情報については11.13節を参照してください。
 
+## 9.2 Listeners
+バッチ実行に割り込むためにはリスナーを使用します。
 
+### 9.2.1 JobListener Interface
+ジョブリスナーはジョブ実行の前後や、例外がジョブ処理中にスローされた場合に制御が渡されます。JobListenerインタフェースはJobListenerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.listener;
+
+/**
+ * JobListenerはジョブの実行をインターセプトします。
+ */
+public interface JobListener {
+    /**
+     * beforeJobメソッドはジョブ実行の開始前に制御が渡されます。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforeJob() throws Exception;
+    
+    /**
+     * afterJobメソッドはジョブ実行の終了前に制御が渡されます。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterJob() throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.listener;
+
+/**
+ * AbstractJobListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractJobListener implements JobListener {
+
+    /**
+     * もしJobListenerがジョブ開始前にすることがあればこのメソッドをオーバーライドします。デフォルト実装は何もしません。
+     */
+    @Override
+    public void beforeJob() throws Exception {
+    }
+
+    /**
+     * もしJobListenerがジョブ終了後にすることがあればこのメソッドをオーバーライドします。デフォルト実装は何もしません。
+     */
+    @Override
+    public void afterJob() throws Exception {
+    }
+
+}
+
+```
+
+### 9.2.2 StepListener Interface
+ステップリスナーはステップ実行の前後や、例外がステップ処理中にスローされた場合に、制御が渡されます。StepListenerインタフェースはStepListenerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.listener;
+
+/**
+ * StepListenerはジョブの実行をインターセプトします。
+ */
+public interface StepListener {
+    /**
+     * beforeStepメソッドはステップ実行の開始前に制御が渡されます。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforeStep() throws Exception;
+    
+    /**
+     * afterStepメソッドはステップ実行の終了前に制御が渡されます。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterStep() throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.listener;
+
+/**
+ * AbstractStepListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractStepListener implements StepListener {
+
+    /**
+     * もしStepListenerがステップ開始前にすることがあればこのメソッドをオーバーライドします。デフォルト実装は何もしません。
+     */
+    @Override
+    public void beforeStep() throws Exception {
+    }
+
+    /**
+     * もしJobListenerがステップ終了後にすることがあればこのメソッドをオーバーライドします。デフォルト実装は何もしません。
+     */
+    @Override
+    public void afterStep() throws Exception {
+    }
+
+}
+
+```
+
+### 9.2.3 ChunkListener Interface
+チャンクリスナーは、チャンク処理の開始と終了時、チェックポイント処理の前後、に制御が渡されます。ChunkListenerインタフェースはChunkListenerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * ChunkListenerはチャンク処理をインターセプトします。
+ */
+public interface ChunkListener {
+
+    /**
+     * beforeChunkメソッドは次のチャンク処理が開始する前に制御が渡されます。このメソッドはチャンク処理と同じトランザクションで呼び出されます。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforeChunk() throws Exception;
+
+    /**
+     * onErrorメソッドはチャンクトランザクションがロールバックされる前に制御が渡されます。注意点として、
+     * afterChunkはこのケースでは呼び出されません。
+     * 
+     * @param ex ロールバックの原因となった例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onError(Exception ex) throws Exception;
+
+    /**
+     * afterChunkメソッドは現在のチャンク処理の終了後に制御が渡されます。このメソッドはチャンク処理と同じトランザクションで呼び出されます。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterChunk() throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * AbstractChunkListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractChunkListener implements ChunkListener {
+
+    /**
+     * ChunkListenerがチャンク開始前にすることがあればこのメソッドをオーバーライドしてください。デフォルト実装は何もしません。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void beforeChunk() throws Exception {
+    }
+
+    /**
+     * ChunkListenerがチャンクトランザクションがロールバックされる前にすることがあればこのメソッドをオーバーライドしてください。
+     * デフォルト実装は何もしません。
+     * 
+     * @param ex ロールバックの原因となった例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void onError(Exception ex) throws Exception {
+    }
+
+    /**
+     * ChunkListenerがチャンク終了後にすることがあればこのメソッドをオーバーライドしてください。 デフォルト実装は何もしません。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void afterChunk() throws Exception {
+    }
+
+}
+
+```
+
+### 9.2.4 ItemReadListener Interface
+item readリスナーは、item readerによってアイテムが読み込まれる前後や、readerが例外をスローした場合に、制御が渡されます。ItemReadListenerインタフェースはItemReadListenerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * ItemReadListenerはitem reader処理をインターセプトします。
+ */
+public interface ItemReadListener {
+
+    /**
+     * beforeReadメソッドは次のアイテムを読み込むためにitem readerが呼び出される前に制御が渡されます。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforeRead() throws Exception;
+
+    /**
+     * afterReadメソッドはitem readerがアイテムを読み込んだ後に制御が渡されます。
+     * このメソッドは入力値として読み込まれたアイテムが渡されます。
+     * 
+     * @param item item readerによって読み込まれたアイテム
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterRead(Object item) throws Exception;
+
+    /**
+     * onReadErrorはitem readerがreadItemメソッドで例外をスローした後に制御が渡されます。
+     * このメソッドは入力値として例外が渡されます。
+     * 
+     * @param ex item readerで発生した例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onReadError(Exception ex) throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * AbstractItemReadListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractItemReadListener implements ItemReadListener {
+
+    /**
+     * ItemReadListenerでアイテムが読み込まれる前にすることがあればこのメソッドをオーバーライドしてください。デフォルトは何もしません。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void beforeRead() throws Exception {
+    }
+
+    /**
+     * ItemReadListenerでアイテムが読み込まれた後にすることがあればこのメソッドをオーバーライドしてください。デフォルトは何もしません。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void afterRead(Object item) throws Exception {
+    }
+
+    /**
+     * ItemReaderのreadItemメソッドが例外をスローしたときにすることがあればこのメソッドをオーバーライドしてください。
+     * デフォルトは何もしません。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void onReadError(Exception ex) throws Exception {
+    }
+
+}
+
+```
+
+### 9.2.5 ItemProcessListener Interface
+item processorリスナーはアイテムがitem processorによって処理される前後や、processorが例外をスローする場合に、制御が渡されます。ItemProcessListenerインタフェースはItemProcessListenerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * ItemProcessListenerはアイテム処理をインターセプトします。
+ */
+public interface ItemProcessListener {
+
+    /**
+     * beforeProcessメソッドは次のアイテムを処理するためにitem processorが呼び出される前に制御が渡されます。
+     * このメソッドは入力値として処理されるアイテムが渡されます。
+     * 
+     * @param item 処理対象のアイテム
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforeProcess(Object item) throws Exception;
+
+    /**
+     * afterProcessメソッドはitem processorがアイテムを処理したあとに制御が渡されます。
+     * このメソッドは入力値として処理されるアイテムと結果のアイテムを受け取ります。
+     * 
+     * @param item 処理対象のアイテム
+     * @param result item writerへ渡されるアイテム
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterProcess(Object item, Object result) throws Exception;
+
+    /**
+     * (*1)
+     * @param item 処理対象のアイテム
+     * @param ex item processorがスローした例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onProcessError(Object item, Exception ex) throws Exception;
+
+}
+
+```
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * AbstractItemProcessListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ */
+public class AbstractItemProcessListener implements ItemProcessListener {
+
+    /**
+     * アイテム処理前にItemProcessListenerですることがあればこのメソッドをオーバーライドします。
+     * デフォルトは何もしません。
+     * 
+     * @param item 処理対象のアイテム
+     * @throw Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void beforeProcess(Object item) throws Exception {
+    }
+
+    /**
+     * アイテム処理後にItemProcessListenerですることがあればこのメソッドをオーバーライドします。
+     * デフォルトは何もしません。
+     * 
+     * @param item 処理対象のアイテム
+     * @param result item writerに渡されるアイテム
+     * @throw Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void afterProcess(Object item, Object result) throws Exception {
+    }
+
+    /**
+     * ItemProcessorのprocessItemメソッドが例外をスローしたときItemProcessListenerですることがあればこのメソッドをオーバーライドします。
+     * デフォルトは何もしません。
+     * 
+     * @param item 処理対象のアイテム
+     * @param ex item processorによってローされた例外
+     * @throw Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void onProcessError(Object item, Exception ex) throws Exception {
+    }
+
+}
+
+```
+
+ *1 onProcessErrorにafterProcessの内容がコピペされてるっぽいので訳無し
+
+### 9.2.6 ItemWriteListener Interface
+
+item writeリスナーはアイテムがitem writerによって書き込まれる前後や、writerが例外をスローする場合に、制御が渡されます。ItemWriteListenerインタフェースはItemWriteListenerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.chunk.listener;
+
+import java.util.List;
+
+/**
+ * ItemWriteListenerはアイテム書き込み処理をインターセプトします。
+ */
+public interface ItemWriteListener {
+
+    /**
+     * beforeWriteメソッドは処理済アイテムを書き込むためにitem writerが呼び出される前に制御が渡されます。
+     * このメソッドは入力値としてitem readerに渡されたアイテムのリストが渡されます。
+     * (*1)
+     * 
+     * @param items 書き込み対象のアイテムのリスト
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforeWrite(List<Object> items) throws Exception;
+    
+    /**
+     * afterWriteメソッドはitem writerがアイテムを書き込んだ後に制御が渡されます。
+     * このメソッドは入力値としてitem readerに渡されたアイテムのリストが渡されます。
+     * 
+     * @param items 書き込み対象のアイテムのリスト
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterWrite(List<Object> items) throws Exception;
+    
+    /**
+     * onWriteErrorメソッドはitem writerのwriteItemメソッドが例外をスローした後に制御が渡されます。
+     * このメソッドは入力値としてitem readerに渡されたアイテムのリストが渡されます。
+     * 
+     * @param items 書き込み対象のアイテムのリスト
+     * @param ex item writerによってスローされた例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onWriteError(List<Object> items, Exception ex) throws Exception;
+}
+
+```
+
+ *1 processor通過後のアイテムなのか、readerに渡されたアイテムなのか、どっちなんだろうか……
+
+### 9.2.7 Skip Listener Interfaces
+skip listenerはスキップ可能例外がitem reader, processor, writerからスローされたときに制御を渡されます。三つのインターフェースがそれぞれについてのリスナーを実装するために用意されています。
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * SkipReadListenerはスキップ可能なitemReaderの例外ハンドリングをインターセプトします。
+ */
+public interface SkipReadListener {
+    /**
+     * onSkipReadItemメソッドはItemReaderのreadItemメソッドからスキップ可能例外がスローされたときに制御が渡されます。
+     * このメソッドは入力値として例外を受け取ります。
+     *
+     * @param ex ItemReaderによってスローされた例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onSkipReadItem(Exception ex) throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * SkipProcessListenerはスキップ可能なitemProcessの例外ハンドリングをインターセプトします。
+ */
+public interface SkipProcessListener {
+    /**
+     * onSkipProcessItemメソッドはItemProcessのprocessItemメソッドからスキップ可能例外がスローされたときに制御が渡されます。
+     * このメソッドは入力値として例外と処理対象のアイテムを受け取ります。
+     *
+     * @param item ItemProcessorに渡されたアイテム
+     * @param ex ItemProcessorでスローされた例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onSkipProcessItem(Object item, Exception ex) throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk.listener;
+
+import java.util.List;
+
+/**
+ * SkipWriteListenerはスキップ可能なitemWriterの例外ハンドリングをインターセプトします。
+ */
+public interface SkipWriteListener {
+    /**
+     * onSkipWriteItemsメソッドはItemWriterのwriteItemsメソッドからスキップ可能例外がスローされたときに制御が渡されます。
+     * このメソッドは入力値として例外とスキップされたアイテムを受け取ります。
+     * @param item item writerに渡されたアイテムのリスト
+     * @param ex ItemWriterでスローされた例外
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void onSkipWriteItem(List<Object> items, Exception ex) throws Exception;
+}
+
+```
+
+### 9.2.8 RetryListener Interface
 
 
 
