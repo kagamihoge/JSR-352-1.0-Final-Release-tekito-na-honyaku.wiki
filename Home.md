@@ -2160,8 +2160,191 @@ public interface SkipWriteListener {
 ```
 
 ### 9.2.8 RetryListener Interface
+retry listenerはリトライ可能例外がitem reader, processor, writerからスローされたときに制御を渡されます。三つのインターフェースがそれぞれについてのリスナーを実装するために用意されています。
+
+```java
+package javax.batch.api.chunk.listener;
+/**
+ * RetryReadListenerはItemReaderのリトライ処理をインターセプトします。
+ */
+public interface RetryReadListener {
+
+    /**
+     * onRetryReadExceptionメソッドは、リトライ可能例外がItemReaderのreadItemメソッドからスローされたときに制御を渡されます。
+     * このメソッドは入力値とし例外を受け取り、ItemReaderと同様のチェックポイントスコープとなります。
+     * もしこのメソッドが例外をスローする場合、ジョブはFAILEDステータスで終了します。
+     * 
+     * @param ex item readerでスローされた例外
+     * @throws エラー発生時にスローされる例外
+     */
+    public void onRetryReadException(Exception ex) throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.chunk.listener;
+
+/**
+ * RetryProcessListenerはItemProcessorのリトライ処理をインターセプトします。
+ */
+public interface RetryProcessListener {
+
+    /**
+     * onRetryProcessExceptionメソッドは、リトライ可能例外がItemProcessorのprocessItemメソッドからスローされたときに制御を渡されます。
+     * このメソッドは入力値として例外とそのとき処理中のアイテムを受け取ります。
+     * また、このメソッドはItemProcessorと同様のチェックポイントスコープとなります。
+     * もしこのメソッドが例外をスローする場合、ジョブはFAILEDステータスで終了します。
+     * 
+     * @param item ItemProcessorに渡されたアイテム
+     * @param ex ItemProcessorでスローされた例外
+     * @throws エラー発生時にスローされる例外
+     */
+    public void onRetryProcessException(Object item, Exception ex) throws Exception;
+}
+```
+
+```java
+package javax.batch.api.chunk.listener;
+import java.util.List;
+
+/**
+ * RetryWriteListenerはItemWriterのリトライ処理をインターセプトします。
+ */
+public interface RetryWriteListener {
+    
+    /**
+     * onRetryWriteExceptionメソッドは、リトライ可能例外がItemWriterのwriteItemsメソッドからスローされたときに制御を渡されます。
+     * このメソッドは入力値として例外と書き込み中のアイテムのリストを受け取ります。
+     * また、このメソッドはItemWriterと同様のチェックポイントスコープとなります。
+     * もしこのメソッドが例外をスローする場合、ジョブはFAILEDステータスで終了します。
+     *
+     * @param items item writerに渡されたアイテムのリスト
+     * @param ex item writerでスローされた例外
+     * @throws エラー発生時にスローされる例外
+     */
+    public void onRetryWriteException(List<Object> items, Exception ex) throws Exception;
+}
+```
+
+## 9.3 Batch Properties
+バッチアプリケーションはジョブが実行のために初期化されるときにパラメータを受け取る方法が必要です。プロパティをバッチプログラミングモデルのアーティファクトで定義することができ、ジョブが初期化されるときに渡された値を持ちます。バッチのプロパティは文字列です。
+
+バッチのプロパティはそれが定義されたスコープのみが可視範囲です。しかし、バッチプロパティの値はXML代替表現ルールに沿って他のプロパティを使用できます。代替表現の詳細については8.8節を参照してください。
+
+### 9.3.1 @BatchProperty
+@BatchPropertyアノテーションはバッチプロパティとしてフィールドインジェクションを指定します。バッチプロパティは名前とデフォルト値を持ちます。@BatchPropertyはバッチプログラミングモデルのアーティファクト（たとえばItemReader, ItemProcessor, JobListenerなど）として作成された任意のクラスのフィールドで使用できます。
+
+@BatchPropertyは標準の@Injectアノテーション(javax.inject.Inject)と共に使用する必要があります。@BatchPropertyはジョブXMLのバッチアーティファクトのプロパティにバッチアーティファクトを割り当てるために使用します。
+
+@BatchPropertyアノテーションの付与されたフィールドは非staticかつ非finalでなければなりません。
+
+バッチランタイムは、実行環境がJSR229もしくはJSR330の実装を含んでいてもそうでなくても、@Injectが@BatchPropertyと共に動作することを保証します。バッチプロパティは常にインジェクトされることを意味します。他のインジェクション機構がサポートされているかどうかバッチランタイム実装に依存します。
+
+文法:
+
+```java
+package: javax.batch.api
+
+@Inject @BatchProperty(name="<property-name>") String <field-name>;
+```
+
+入力:
+
+| | |
+|----|----|
+|<property-name>|オプション項目のバッチプロパティ名。デフォルト値はJavaのフィールド名|
+|<field-name>|バッチプロパティのフィールド名|
+
+```java
+package javax.batch.api;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+import javax.enterprise.util.Nonbinding;
+import javax.inject.Qualifier;
+
+@Qualifier
+@Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER })
+@Retention(RetentionPolicy.RUNTIME)
+public @interface BatchProperty {
+
+    @Nonbinding
+    public String name() default "";
+}
+```
+
+当該バッチアーティファクトのスコープのJSLで一致する名前のプロパティ要素が定義されている場合、バッチランタイムによってアノテーション付与されたフィールドの値が割り当てられます。もしJSLのプロパティ値が空文字に解決される場合、割り当ては発生せずにJavaのデフォルト値が適用されます。注意点として、この仕様の範囲外のDIの使用は異なる結果を生む可能性があります。その結果生じる振る舞いは開発者が使用したDIに依存し、それはこの仕様の範囲外です。
+
+例:
+
+```java
+import javax.inject.Inject;
+import javax.batch.api.BatchProperty;
+public class MyItemReaderImpl {
+    @Inject @BatchProperty String fname;
+}
 
 
+```
+
+振る舞い:
+
+バッチランタイムがバッチアーティファクト（上の例ではitem reader）を初期化するとき、ジョブXMLでのnamedプロパティの値を対応する@BatchPropertyのフィールドに割り当てます。もし値が無ければJavaのデフォルト値となります。
+
+## 9.4 Batch Contexts
+バッチランタイムから提供されるコンテキストオブジェクトはバッチアプリケーションに重要な機能を提供します。コンテキストは、実行中のバッチジョブに関する情報、中間結果を格納するバッチジョブのための領域、バッチランタイムへ戻る重要な情報と通信するためのバッチアプリケーション(*1)、を提供します。コンテキストはメンバ変数としてアプリケーションにインジェクトできます。ジョブとステップ両方についてのコンテキストが存在します。ジョブコンテキストはジョブ全体を表現しています。ステップコンテキストはジョブ内で現在実行中のステップを表現しています。
+
+ *1 原文は、a way for the batch application to communicate important information back to the batch runtime.であり、どういう意味なんだろうか……
+
+### 9.4.1 Batch Contexts
+バッチアーティファクトは標準@Injectアノテーション(javax.inject.Inject)を使用したインジェクションによってバッチコンテキストにアクセスします。バッチコンテキストがインジェクトされるフィールドは非staticかつ非finalでなければなりません。
+
+例:
+
+```java
+@Inject JobContext _jctxt;
+
+@Inject StepContext _sctxt;
+```
+
+バッチランタイムは現在実行中のジョブかステップに従って正しいコンテキストオブジェクトがインジェクトされることを保証する責務があります。
+
+バッチランタイムは、実行環境がJSR229もしくはJSR330の実装を含んでいてもそうでなくても、@InjectがJobContextとStepContextと共に動作することを保証します。バッチコンテキストは常にインジェクトされることを意味します。他のインジェクション機構がサポートされているかどうかバッチランタイム実装に依存します。
+
+JobContextの定義については10.9.1を、StepContextの定義については10.9.2を参照してください。
+
+#### 9.4.1.1 Batch Context Lifecycle and Scope
+バッチコンテキストはスレッドアフィニティを持ち、特定のスレッドで実行中のバッチアーティファクトでのみアクセス可能です。バッチコンテキストがインジェクトされたフィールドはスコープ外ではnullになります。各コンテキストタイプはタイプごとにスコープと下記のようなライフサイクルを持ちます。
+
+1. JobContext  
+ジョブ実行ごとに一つのJobContextが存在し、ジョブの生存期間と同じくする。（パーティーションステップなどの）パラレル実行のサブスレッドごとに別々のJobContextが存在する。
+1. StepContext  
+ステップ実行ごとに一つStepContextが存在し、ステップの生存期間と同じくする。パーティーションステップでは、親ステップ／スレッドに一つのStepContextが存在する。サブスレッドごとに別々のStepContextが存在する。
+
+## 9.5 Parallelization
+バッチジョブは複数のステップを平行実行に設定可能です。二つのパラレル実行モデルがサポートされています。
+
+1.Partitioned:
+
+partitionedモデルでは、ステップは複数スレッドにまたがる複数インスタンスとして動作するように設定されます。各スレッドは同一のステップかフローを実行します。このモデルは同一ステップを複数インスタンスで実行するのと論理的に同等です。各パーティーションが入力アイテムの異なる範囲を処理することを意味します。
+
+partitionedモデルはパラレル処理に対する細かな制御を可能にするバッチアーティファクトのオプションが含まれています。
+
+1. PartitionMapperはパーティーションごとのプロパティとパーティーション数をプログラミングによって算出する方法を提供します。
+1. PartitionReducerはパーティーション処理の間で単位処理を行う方法を提供します。
+1. PartitionCollectorは個々のパーティーションから中間結果をマージする方法を提供します。
+1. PartitionAnalyzerは中間結果を収集して個々のパーティーションからの最終結果を返す方法を提供します(*1)。
+
+2.Concurrent:
+concurrentモデルでは、
+
+
+
+ *1 for single point of control processing and decision making.が上手く訳せない…
 
 妥当なXML文字列でなければなりません。
 オプション項目で、デフォルトは<i>true</i>です。
