@@ -2483,3 +2483,109 @@ public abstract class AbstractPartitionReducer implements PartitionReducer {
 ```
 
 ### 9.5.3 PartitionCollector Interface
+partition collectorは個々のパーティーションから親スレッドで動作する単一制御点(a single point of control)へデータを送る方法を提供します。PartitionAnalyzerはデータの受け取りと処理に使用されます。PartitionAnalyzerの詳細については9.5.4節を参照してください。PartitionCollectorインタフェースはPartitionCollectorバッチアーティファクトを実装するためにしようされます。
+
+```java
+package javax.batch.api.partition;
+
+import java.io.Serializable;
+
+/**
+ * PartitionCollectorは個々のパーティーションからステップの親スレッドで動作する単一制御点へデータを渡す方法を提供します。
+ * PartitionAnalyzerはデータを受け取って処理するために使用されます。
+ */
+public interface PartitionCollector {
+
+    /**
+     * collectPartitionDataメソッドはパーティーション処理中に定期的に制御が渡されます。
+     * このメソッドは以下のような各スレッドがパーティーションを処理する時点で制御が渡されます。
+     * <p>
+     * <ol>
+     * <li>チャンクタイプのステップでは、各チャンクのチェックポイント後とパーティーション終了時の最終チェックポイント後に制御が渡されます。</li>
+     * <li>バッチレットタイプのステップでは、バッチレットの終了時に制御が渡されます。</li>
+     * </ol>
+     * <p>
+     * 注意点として、collectorは、もしパーティーションがunhandledな例外起因で終了する場合、呼び出されません。
+     * <p>
+     * @return PartitionAnalyzerに渡すためのSerializableなオブジェクト
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public Serializable collectPartitionData() throws Exception;
+}
+
+```
+
+### 9.5.4 PartitionAnalyzer Interface
+partition analyzerはパーティーションの最終結果とデータを処理する目的のために制御が渡されます。もしpartition collectorがステップに設定されている場合、partition analyzerはpartition collectorから結果とデータを処理するために制御が渡されます。別々のpartition collectorのインスタンスがパーティーションを処理する各スレッドで呼び出される限り、partition analyzerはシングルスレッドで動作し、一貫性のあるスレッド(consistent thread)で毎回呼び出されます。PartitionAnalyzerインタフェースはPartitionAnalyzerバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api.partition;
+
+import java.io.Serializable;
+
+import javax.batch.runtime.BatchStatus;
+
+/**
+ * PartitionAnalyzerは各パーティーションからの最終結果とデータを処理するために制御が渡されます。
+ * PartitionCollectorがステップに設定されている場合、PartitionAnalyzerはpartition collectorから結果とデータ処理のために制御が渡されます。
+ * 別々のPartitionCollectorインスタンスがステップパーティーションを処理する個々のスレッドで呼び出される限り、単一のPartitionAnalyzerインスタンスが単一のスレッドで動作し、一貫性のあるスレッドで毎回呼び出されます。
+ * 
+ */
+public interface PartitionAnalyzer {
+    /**
+     * analyzeCollectorDataメソッドはPartition collectorが処理結果(*1)を送り出す度に制御が渡されます。
+     * 入力値としてSerializableなオブジェクトがcollectorから渡されます。
+     *
+     * @param data PartitionCollectorから送られる処理結果
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void analyzeCollectorData(Serializable data) throws Exception;
+
+    /**
+     * analyzeStatusメソッドはパーティーションが終了する度に制御が渡されます。
+     * 入力値としてパーティーションのバッチステータスと完了ステータスが渡されます
+     *
+     * @param batchStatus パーティーションのバッチステータス
+     * @param exitStatus パーティーションの完了ステータス
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void analyzeStatus(BatchStatus batchStatus, String exitStatus) throws Exception;
+}
+```
+
+ *1 原文ではpayload. Partition collectorの戻り値で「データ本体」みたいなニュアンスなんだろう、まぁ「処理結果」という安直な訳でいいか、と妥協した。
+
+```java
+package javax.batch.api.partition;
+
+import java.io.Serializable;
+
+import javax.batch.runtime.BatchStatus;
+
+/**
+ * AbstractPartitionAnalyzerはメソッドをただ実装しただけのデフォルト実装を提供します。
+ */
+public abstract class AbstractPartitionAnalyzer implements PartitionAnalyzer {
+    /**
+     * PartitionCollectorの処理結果を分析するにはこのメソッドをオーバーライドします。
+     * 
+     * @param data PartitionCollectorから送られる処理結果
+     * @throws Exception  エラー発生時にスローされる例外
+     */
+    @Override
+    public void analyzeCollectorData(Serializable data) throws Exception {}
+
+    /**
+     * パーティーションの終了ステータスを分析するにはこのメソッドをオーバーライドします。
+     *
+     * @param batchStatus パーティーションのバッチステータス
+     * @param exitStatus パーティーションの完了ステータス
+     * @throws Exception  エラー発生時にスローされる例外
+     */
+    @Override
+    public void analyzeStatus(BatchStatus batchStatus, String exitStatus)
+                throws Exception {}
+}
+```
+
+## 9.6 Decider Interface
