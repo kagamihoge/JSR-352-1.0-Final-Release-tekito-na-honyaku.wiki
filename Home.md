@@ -1333,7 +1333,7 @@ package javax.batch.api.chunk;
 import java.io.Serializable;
 
 /**
- * AbstractItemReaderはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractItemReaderはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public abstract class AbstractItemReader implements ItemReader {
 
@@ -1468,7 +1468,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * AbstractItemWriterはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractItemWriterはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public abstract class AbstractItemWriter implements ItemWriter {
 
@@ -1570,7 +1570,7 @@ public interface CheckpointAlgorithm {
 package javax.batch.api.chunk;
 
 /**
- * AbstractCheckpointAlgorithmはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractCheckpointAlgorithmはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractCheckpointAlgorithm implements CheckpointAlgorithm {
 
@@ -1662,7 +1662,7 @@ public interface Batchlet {
 package javax.batch.api;
 
 /**
- * AbstractBatchletはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractBatchletはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractBatchlet implements Batchlet {
 
@@ -1727,7 +1727,7 @@ public interface JobListener {
 package javax.batch.api.listener;
 
 /**
- * AbstractJobListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractJobListenerはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractJobListener implements JobListener {
 
@@ -1778,7 +1778,7 @@ public interface StepListener {
 package javax.batch.api.listener;
 
 /**
- * AbstractStepListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractStepListenerはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractStepListener implements StepListener {
 
@@ -1841,7 +1841,7 @@ public interface ChunkListener {
 package javax.batch.api.chunk.listener;
 
 /**
- * AbstractChunkListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractChunkListenerはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractChunkListener implements ChunkListener {
 
@@ -1921,7 +1921,7 @@ public interface ItemReadListener {
 package javax.batch.api.chunk.listener;
 
 /**
- * AbstractItemReadListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractItemReadListenerはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractItemReadListener implements ItemReadListener {
 
@@ -2003,7 +2003,7 @@ public interface ItemProcessListener {
 package javax.batch.api.chunk.listener;
 
 /**
- * AbstractItemProcessListenerはデフォルト実装を提供しますが、それをそのまま使う頻度は少ないと思われます。
+ * AbstractItemProcessListenerはメソッドをただ実装しただけのデフォルト実装を提供します。
  */
 public class AbstractItemProcessListener implements ItemProcessListener {
 
@@ -2339,13 +2339,147 @@ partitionedモデルはパラレル処理に対する細かな制御を可能に
 1. PartitionCollectorは個々のパーティーションから中間結果をマージする方法を提供します。
 1. PartitionAnalyzerは中間結果を収集して個々のパーティーションからの最終結果を返す方法を提供します(*1)。
 
+ *1 for single point of control processing and decision making.が上手く訳せない…意味的にはmap-recduce的な並行データ処理モデルで分析結果を意思決定に役立てます、ってことなんだろうけども。
+
 2.Concurrent:
-concurrentモデルでは、
 
+concurrentモデルでは、スプリットによって定義されるフローは1スレッド1フローの複数スレッドでコンカレントに動作するよう設定できます。
 
+### 9.5.1 PartitionMapper Interface
+partition mapperはパーティーション実行の開始時に制御を渡されます。partition mapperはパーティーションごとにユニークなバッチプロパティを渡す役割を持ちます。PartitionMapperインターフェースはPartitionMapperバッチアーティファクトを実装するために使用されます。
 
- *1 for single point of control processing and decision making.が上手く訳せない…
+```java
+package javax.batch.api.partition;
 
-妥当なXML文字列でなければなりません。
-オプション項目で、デフォルトは<i>true</i>です。
-必須項目。
+import javax.batch.api.partition.PartitionPlan;
+
+/**
+ * PartitionMapperはパーティーション実行の開始時に制御を渡されます。
+ * PartitionMapperはパーティーションごとにユニークなバッチプロパティを渡す役割を持ちます。
+ */
+public interface PartitionMapper {
+    /**
+     * mapPartitionsメソッドはパーティーション化ステップ処理の開始時に制御を渡されます。
+     * PartitionPlanを返すメソッドは、各パーティーションごとのバッチプロパティを指定します。
+     * @return パーティーションステップ用のpartition plan
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public PartitionPlan mapPartitions( ) throws Exception;
+}
+
+```
+
+注意点として、PartitionMapperはジョブのリスタートでは呼び出されません。バッチランタイムは初回のJobExecutionでpartition planを記憶しており、同一のJobInstanceではすべての後続のJobExecutionでそれを使用します。
+
+戻り値となるPartitionPlan型の詳細については10.9.3節を参照してください。
+
+### 9.5.2 PartitionReducer Interface
+partition reducerはパーティーション処理の間で単位処理を行う方法(unit of work demarcation across partitions)(*1)を提供します。非JTA transactionで、どのリソースもJTA下に入りません。partition reducerが提供するのは、補償ロジックまたは終了処理のマージを調整するトランザクショナル・フロー・セマンティクス(transactional flow semantic)です。PartitionReducerインターフェースはPartitionReducerバッチアーティファクトを実装するために使用されます。
+
+ *1 並行処理あんま詳しくないんで、おかしな日本語なんだよなぁ……たぶん、そっちの分野でなら良く出てくる用語な気がするので、分かる人には分かるんだろうと思われ
+
+```java
+package javax.batch.api.partition;
+
+/**
+ * PartitionReducerはpartitionsにまたがる単位処理を行う方法を提供します。
+ * 非JTA transactionで、どのリソースもJTA下に入りません。
+ * PartitionReducerが提供するのは補償ロジックまたは終了処理のマージを調整するトランザクショナル・フロー・セマンティクスです。
+ */
+public interface PartitionReducer {
+
+    public enum PartitionStatus {COMMIT, ROLLBACK}
+
+    /**
+     * beginPartitionedStepメソッドはパーティーション処理の開始時に制御が渡されます。
+     * PartitionMapperが呼び出される前と任意のパーティーションが開始する前に制御が渡されます。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beginPartitionedStep() throws Exception;
+
+    /**
+     * beforePartitionedStepCompletionメソッドはパーティション化ステップ処理の終了時に制御が渡されます。
+     * すべてのパーティーションが完了した後に制御が渡されます。
+     * もしPartitionReducerがロールバックする場合には制御は渡されません。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void beforePartitionedStepCompletion() throws Exception;
+
+    /**
+     * rollbackPartitionedStepメソッドは、もしランタイムがパーティーション化ステップをロールバックする場合に、制御が渡されます。
+     * 実行中の任意のパーティーションスレッドはこのメソッドが呼び出される前に完了可能です。
+     * このメソッドは以下の条件のいずれかがtrueの場合に制御が渡されます。
+     * <p>
+     * <ol>
+     * <li>1つまたは複数のパーティーションのバッチステータスがSTOPPEDかFAILEDで終了。</li>
+     * <li>以下のパーティーション化ステップのコールバックのいずれかかが例外をスロー。</li>
+     * <ol>
+     * <li>PartitionMapper</li>
+     * <li>PartitionReducer</li>
+     * <li>PartitionCollector</li>
+     * <li>PartitionAnalyzer</li>
+     * </ol>
+     * <li>パーティーション化ステップのジョブがリスタート。</li>
+     * </ol>
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void rollbackPartitionedStep() throws Exception;
+
+    /**
+     * afterPartitionedStepCompletionメソッドはパーティーション処理の終了時に制御が渡されます。
+     * パーティーション処理の結果を意味するステータス値が渡されます。
+     * ステータスの文字列は"COMMIT"か"ROLLBACK"のどちらかです。
+     * @param status パーティーション化ステップの結果。"COMMIT"か"ROLLBACK"のどちらか。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    public void afterPartitionedStepCompletion(PartitionStatus status) throws Exception;
+}
+
+```
+
+```java
+package javax.batch.api.partition;
+
+/**
+ * AbstractBatchletはメソッドをただ実装しただけのデフォルト実装を提供します。
+ */
+public abstract class AbstractPartitionReducer implements PartitionReducer {
+
+    /**
+     * パーティーション化ステップ処理が開始する前に実行する処理のためにこのメソッドをオーバーライドします。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void beginPartitionedStep() throws Exception {}
+
+    /**
+     * 通常のパーティーション化ステップ処理の終了前に実行する処理のためにこのメソッドをオーバーライドします。
+     * 
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void beforePartitionedStepCompletion() throws Exception {}
+
+    /**
+     * パーティション化ステップがロールバックされるときに実行する処理のためにこのメソッドをオーバーライドします。
+     *
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void rollbackPartitionedStep() throws Exception {}
+
+    /**
+     * パーティション化ステップ処理の終了後に実行する処理のためにこのメソッドをオーバーライドします。
+     *
+     * @param status パーティーション化ステップの結果。"COMMIT"か"ROLLBACK"のどちらか。
+     * @throws Exception エラー発生時にスローされる例外
+     */
+    @Override
+    public void afterPartitionedStepCompletion(PartitionStatus status)
+                throws Exception {}
+}
+
+```
+
+### 9.5.3 PartitionCollector Interface
