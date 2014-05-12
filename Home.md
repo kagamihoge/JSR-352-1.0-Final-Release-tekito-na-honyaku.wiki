@@ -2589,3 +2589,88 @@ public abstract class AbstractPartitionAnalyzer implements PartitionAnalyzer {
 ```
 
 ## 9.6 Decider Interface
+deciderはジョブXMLのステップ・スプリット・フロー間のバッチ完了ステータスと遷移を決定するために使用されます。deciderは次の遷移先選択を決定するための完了ステータス値となる文字列を返します。DeciderインタフェースはDeciderバッチアーティファクトを実装するために使用されます。
+
+```java
+package javax.batch.api;
+
+import javax.batch.runtime.StepExecution;
+
+/**
+ * Deciderはジョブにおける決定要素の一部として制御を渡されます。
+ * ジョブ処理の間でフローを管理するために使用されます。
+ * 現在のジョブ実行完了ステータスをアップデートする完了ステータスを返します。
+ * この完了ステータス値はまた、deciderと同様のdecision要素で構成されるnext, end, stop, fail子要素に基づいて、実行の遷移を管理します。
+ *
+ */
+public interface Decider {
+    /**
+     * decideメソッドはジョブに新しい完了ステータスを設定します。
+     * 入力値としてStepExecutionオブジェクトの配列を受け取ります。
+     * このStepExecutionオブジェクトは以下のようなdeciderへ遷移する実行要素を表現しています。
+     * <p>
+     * <ul>
+     * <li>Step</li>
+     * <p>
+     * 遷移がステップからのとき、decideメソッドは入力値としてそのステップに対応するStepExecutionを受け取ります。
+     * <li>Split</li>
+     * <p>
+     * 遷移がスプリットからのとき、decideメソッドは入力値としてスプリットに定義された各フローからのStepExecutionを受け取ります。
+     * <li>Flow</li>
+     * <p>
+     * 遷移がフローからのとき、decideメソッドはフローで完了した最後の実行要素に対応するStepExecutionを受け取ります。
+     * もし最後の要素がステップだった場合は一つのStepExecutionとなり、
+     * もし最後の要素がスプリットだった場合は複数のStepExecutionとなります。
+     * </ul>
+     * @param executions この要素の前に実行された要素のStepExecution(s)
+     * @return 更新されるジョブ完了ステータス
+     * @throws Exception  エラー発生時にスローされる例外
+     */
+    public String decide(StepExecution[] executions) throws Exception;
+}
+```
+
+## 9.7 Transactionality
+チャンクタイプのチェックポイントはトランザクショナルです。バッチランタイムはJava EEプラットフォームではグローバル・トランザクション・モード(global transaction mode)を使用し、Java SEプラットフォームではローカル・トランザクション・モード(local transaction mode)を使用します。グローバル・トランザクション・タイムアウトはステップレベルのプロパティで設定可能です。
+
+* javax.transaction.global.timeout={seconds} - デフォルトは180秒。
+
+例:
+
+```xml
+<step id="MyGlobalStep">
+    <properties>
+        <property name="javax.transaction.global.timeout" value="600"/>
+    </properties>
+</step>
+```
+
+# 10 Batch Runtime Specification
+
+## 10.1 Batch Properties Reserved Namespace
+バッチランタイムはジョブ・ステップ・パーティーション・アーティファクトレベルのプロパティをサポートしています。プロパティ名のプレフィクスjavax.batchは、バッチランタイムとこの仕様および将来のバージョンに向けて、予約されています。アプリケーションと仕様実装はこのプレフィクスで始まる独自のプロパティ定義は禁止されています。アプリケーションは未定義の振る舞いによる危険を冒すことになります。
+
+## 10.2 Job Metrics
+バッチランタイムは以下のチャンクタイプステップのメトリクスをサポートします。
+
+1. readCount - 読み込みの成功回数。
+1. writeCount - 書き込みの成功回数。
+1. filterCount - ItemProcessorによってフィルターされた回数。
+1. commitCount - トランザクションがコミットされた回数。
+1. rollbackCount - トランザクションがロールバックされた回数。
+1. readSkipCount - ItemReaderからスローされたスキップ可能例外の回数。
+1. processSkipCount - ItemProcessorからスローされたスキップ可能例外の回数。
+1. writeSkipCount - ItemWriterからスローされたスキップ可能例外の回数。
+
+このメトリクスはStepExecutionランタイムオブジェクトを通して利用できます。StepExecutionの詳細な情報については10.9.10節を参照してください。
+
+## 10.3 Job Runtime Identifiers
+ジョブランタイムアーティファクトは以下の操作識別子でランタイムに一意定義されています。
+
+| | |
+|----|----|
+|instanceId|ジョブインスタンスを表現するlong値。JobOperatorの"start"メソッドでジョブが開始される度に新規のジョブインスタンスが作成されます。|
+|executionId|次に実行を試行する特定のジョブインスタンスを表現するlong値。新規の実行は、最初にジョブが開始されるときと、既存のジョブ実行がJobOperatorの"restart"メソッドでリスタートされる時に毎回、作成されます。注意点として、あるジョブインスタンスでは一度に一つのexecutionIdしかSTARTEDステータスは存在できません。|
+|stepExecutionId|ジョブ実行内のある特定のステップを実行する試行をを表現するlong値。|
+
+注意点として、instanceId, executionId, stepExecutionIdはジョブリポジトリ内ですべてグローバル・ユニークです。ジョブリポジトリの説明については7.4節を参照しだくさい。
