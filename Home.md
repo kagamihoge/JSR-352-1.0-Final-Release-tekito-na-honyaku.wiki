@@ -2685,7 +2685,7 @@ JobOperator jobOper = BatchRuntime.getJobOperator();
 BatchRuntimeクラスの詳細については10.9.5節を参照してください。
 
 ## 10.5 Batch Artifact Loading
-バッチアプリケーションを構成するすべてのバッチアーティファクトは指定された順序で以下のローダーによってロード可能です。
+バッチアプリケーションを構成するすべてのバッチアーティファクトは以下の順序に従うローダーによってロードされます。
 
 1. Implementation-specific loader  
 バッチランタイムの実装は、ジョブXMLのバッチアーティファクト参照（例えば'ref='attribute）の実装クラス解決とインスタンス化の手段を、実装固有(implementation-specific)の方法で提供_する可能性があります_。バッチランタイムがバッチアーティファクト参照をインスタンス化しようとする時、実装固有のメカニズム（が一つでも存在すれば）が最初に試行されます。ローダーはインスタンスもしくはnullを返さなければなりません。  
@@ -2696,4 +2696,9 @@ batch.xmlファイルは開発者がMETA-INFディレクトリ下のアプリケ
 1. Thread Context Class Loader  
 もしアーカイブローダーがバッチアーティファクト参照の解決に失敗する（nullを返す）場合、バッチランタイム実装はクラス名で参照を解決してスレッドコンテキストクラスローダー(thread context class loader)を通してロードしなければなりません。ローダーはインスタンスかnullを返さなければなりません。
 
+## 10.6 Job XML Loading
+ジョブXMLはジョブを開始するためのJobOperator.startコマンドの名前によって定義されます。
 
+すべてのジョブXML参照は以下の順序に従うローダーによってロードされます。
+
+1. implementation-specific loader  
