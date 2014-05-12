@@ -2710,6 +2710,26 @@ batch.xmlファイルは開発者がMETA-INFディレクトリ下のアプリケ
 META-INF/batch-jobsの詳細については10.7.2節を参照してください。
 
 ## 10.7 Application Packaging Model
+バッチアプリケーションを構成するバッチアーティファクトのパッケージングは一つではありません。標準的なjarファイルにパッケージ化したり、ターゲットの実行環境でサポートされている任意のJavaアーカイブタイプに含めることが可能です。たとえば、バッチアーティファクトはwarやEJB jarなどに含めることができ、バッチジョブを初期化するプログラム（例：JobOperatorのstartメソッドを用いるもの）のクラスローダースコープと同等な生存期間となります。
+
+### 10.7.1 META-INF/batch.xml
+バッチアプリケーションはバッチアーティファクトをロードするためにアーカイブローダー（10.5節を参照）を使用することがあります。アプリケーションはオプションのbatch.xmlによりダイレクトアーティファクトローディング(direct artifact loading)が可能です。batch.xmlはMETA-INFディレクトリ下に配置する必要があります。.jarファイルでは標準的なMETA-INFディレクトリで、.warファイルではWEB-INF/classes/META-INFディレクトリです。
+
+batch.xmlのフォーマットとコンテンツは以下の通りです。
+
+```xml
+<batch-artifacts xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+    <ref id="<reference-name>" class="<impl-class-name>" />
+</batch-artifacts>
+```
+
+入力：
+
+| | |
+|----|----|
+|```<reference-name>```|バッチアーティファクトの参照名を指定する。ジョブXMLのref= attributeで指定される値。|
+|```<impl-class-name>```|バッチアーティファクト実装の完全修飾クラス名を指定する。|
+
 
 
 
