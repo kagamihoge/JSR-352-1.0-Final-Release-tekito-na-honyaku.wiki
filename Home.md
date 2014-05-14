@@ -2,6 +2,9 @@ jbatch仕様のテキトーな翻訳。全部訳せるかどーかシランけ�
 
 なお、俺のテキトーな翻訳が間違っておりそれを基に何らかの不利益を被ったとしても、なんも責任は負えないのでよろしく、どうぞ。
 
+TODO substitution 置換と訳す
+TODO stepにするかステップにするか
+
 
 https://jcp.org/aboutJava/communityprocess/final/jsr352/index.html
 の
@@ -2757,7 +2760,7 @@ JobOperator restartメソッドはJobExecutionをリスタートするために�
 
 リスタート時には、ジョブは以下のように処理されます。
 
-1. 代替(Substitutions)(*1)の処理
+1. 置換(Substitutions)(*1)の処理
 1. リスタートポジションが決定される。リスタートポジションは以下のどちらかです。
     1. もし<stop>要素で直前の実行が終了している場合、<stop>要素で指定された実行要素となる。
     1. 8.2.5節Step Sequenceで説明されたように、最初のジョブ開始時と同様に最初の実行要素が決定される。
@@ -2767,8 +2770,97 @@ JobOperator restartメソッドはJobExecutionをリスタートするために�
     1. もし実行要素がSTOPPEDかFAILEDなステップな場合、ステップをリスタートして次の実行要素に遷移します。  
     注意点として、もしパーティーション化ステップな場合、以前に完了しなかったパーティーションのみがリスタートされます。この振る舞いはPartitionPlanを通して上書きでき、PartitionPlanの詳細については10.9.4節に記述されています。
     1. もし実行要素がdecisionな場合、decisionを実行して次の実行要素に遷移します。
-    1. もし実行要素がフローな場合、フローの最初の実行要素を調査(examine)して上記3.aに書いてある実行要素の調査を続けます。フローの全ての実行要素が調査され終わった時、フローで調査された最終実行要素の完了ステータスに基づいてフロ―の遷移が行われます。
-    1. もし実行要素がスプリットの場合、スプリットの各フローをリスタートして上記3.aに書いてある実行要素の調査を続けます。スプリットの全フローが調査され終わった時、次の実行要素へとスプリットの遷移が行われます。
+    1. もし実行要素がフローな場合、フローの最初の実行要素を調査(examine)して上記3.aに書いてある実行要素の調査を続けます。フローの全ての実行要素が調査され終わった時、フローで調査された最終実行要素の完了ステータスに基づいてフロ―の遷移(flow's transition)が行われます。
+    1. もし実行要素がスプリットの場合、スプリットの各フローをリスタートして上記3.aに書いてある実行要素の調査を続けます。スプリットの全フローが調査され終わった時、次の実行要素へとスプリットの遷移(split's transition)が行われます。
 
  *1 8.8.1節あたりに書いてあるSubstitution Processingのことだと思われる。
+
+### 10.8.1 Job Parameters on Restart
+ジョブパラメーター値はある実行から次の実行へと引き継がれません。ジョブリスタート時のすべてのジョブパラメータの置換は、リスタート時に指定されるジョブパラメータのみに基づいて実行されます。
+
+### 10.8.2 Job XML Substitution during Restart
+ジョブのリスタートルールは8.8.1.8節を参照してください。
+
+## 10.9 Supporting Classes
+
+### 10.9.1 JobContext
+
+```java
+package javax.batch.runtime.context;
+
+import java.util.Properties;
+
+import javax.batch.runtime.BatchStatus;
+
+/**
+ * JobContextは現在のジョブ実行に関する情報を提供します。
+ */
+public interface JobContext {
+
+    /**
+     * ジョブ名の取得。
+     * @return 'id'属性の値
+     */
+    public String getJobName();
+    
+    /**
+     * getTransientUserDataメソッドは現在のジョブXML実行要素に属する一時的(transient)なデータオブジェクトを返します。
+     * @return ユーザ指定(user-specified)の型
+     */
+    public Object getTransientUserData();
+    
+    /**
+     * setTransientUserDataメソッドは現在のバッチコンテキストに一時的なデータオブジェクトを設定します。
+     * @param data ユーザ指定の型
+     */
+    public void setTransientUserData(Object data);
+    
+    /**
+     * getInstanceIdメソッドは現在のジョブインスタンスIDを返します。
+     * @return ジョブインスタンスID
+     */
+    public long getInstanceId();
+    
+    /**
+     *getExecutionIdメソッドは現在のジョブ実行IDを返します。
+     * @return ジョブ実行ID
+     */
+    public long getExecutionId();
+    
+    /**
+     * getPropertiesメソッドはジョブ定義で指定されたジョブレベルプロパティを返します。
+     * @return ジョブレベルプロパティ
+     */
+    public Properties getProperties();
+    
+    /**
+     * getBatchStatusメソッドはバッチステータスからジョブコンテキストに設定されたバッチステータス値を返します。
+     * @return バッチステータスの文字列
+     */
+    public BatchStatus getBatchStatus();
+    
+    /**
+     * getExitStatusメソッドはsetExitStatusメソッドでジョブコンテキストに設定された完了ステータス値かnullを返します。
+     * @return 完了ステータスの文字列
+     */
+    public String getExitStatus();
+    
+    /**
+     * setExitStatusメソッドは現在のジョブにユーザ指定の完了ステータスを設定します。
+     * ジョブが終了するとき、ジョブの完了ステータスはsetExitStatusで設定された値になります。
+     * もしsetExitStatusが呼ばれていないかnullが設定された場合、完了ステータスはデフォルトであるジョブのバッチステータスになります。
+     * @Param status ステータスの文字列
+     */
+    public void setExitStatus(String status);
+    
+}
+
+```
+
+### 10.9.2 StepContext
+
+
+
+
+
 
