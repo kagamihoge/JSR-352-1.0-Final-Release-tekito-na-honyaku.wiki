@@ -2859,8 +2859,381 @@ public interface JobContext {
 
 ### 10.9.2 StepContext
 
+```java
+package javax.batch.runtime.context;
+
+import java.io.Serializable;
+import java.util.Properties;
+
+import javax.batch.runtime.BatchStatus;
+import javax.batch.runtime.Metric;
+
+/**
+ * StepContextはジョブ実行における現在のステップに関する情報を提供します。
+ */
+public interface StepContext {
+    /**
+     * ステップ名の取得。
+     * @return <step>の'id'属性値
+     */
+    public String getStepName();
+
+    /**
+     * getTransientUserDataメソッドは現在のジョブXML実行要素に属する一時的なデータオブジェクトを返します。
+     * @return ユーザ指定(user-specified)の型
+     */
+    public Object getTransientUserData();
+
+    /**
+     * setTransientUserDataメソッドは現在のバッチコンテキストに一時的なデータオブジェクトを設定します。
+     * @param data ユーザ指定の型
+     */
+    public void setTransientUserData(Object data);
+
+    /**
+     * getStepExecutionIdメソッドは現在のステップ実行IDを返します。
+     * @return ステップ実行ID
+     */
+    public long getStepExecutionId();
+
+    /**
+     * getPropertiesメソッドはジョブ定義で指定されたステップレベルプロパティを返します。
+     * @return ステップ(*1)レベルプロパティ
+     */
+    public Properties getProperties();
+
+    /**
+     * getPersistentUserDataメソッドは現在のステップに属する永続的な(persistent)データオブジェクトを返します。
+     * ユーザデータ型はjava.util.Serializableの実装が必須です。
+     * このデータはステップのチェックポイントの一部として保存されます。
+     * チェックポイントが無いステップでは、ステップ終了後に保存されます。
+     * このデータはリスタート時に利用可能です。
+     * @return ユーザ指定の型
+     */
+    public Serializable getPersistentUserData();
 
 
+    /**
+     * setPersistentUserDataメソッドは現在のステップに永続的なデータオブジェクトを設定します。
+     * ユーザデータ型はjava.util.Serializableの実装が必須です。
+     * このデータはステップのチェックポイントの一部として保存されます。
+     * チェックポイントが無いステップでは、ステップ終了後に保存されます。
+     * このデータはリスタート時に利用可能です。
+     * @param data ユーザ指定の型
+     */
+    public void setPersistentUserData(Serializable data);
+
+    /**
+     * getBatchStatusメソッドは現在のステップのバッチステータスを返します。
+     * この値はバッチランタイムによって設定され、バッチステータスの何らかの変更により変化します。
+     * @return バッチステータスの文字列
+     */
+    public BatchStatus getBatchStatus();
+
+    /**
+     * getExitStatusメソッドはsetExitStatusメソッドでステップコンテキストに設定された完了ステータス値かnullを返します。
+     * @return 完了ステータスの文字列
+     */
+    public String getExitStatus();
+    
+    /**
+     * setExitStatusメソッドは現在のステップにユーザ指定の完了ステータスを設定します。
+     * ステップが終了するとき、ステップの完了ステータスはsetExitStatusで設定された値になります。
+     * もしsetExitStatusが呼ばれていないかnullが設定された場合、完了ステータスはデフォルトであるステップのバッチステータスになります。
+     * @Param status ステータスの文字列
+     */
+    public void setExitStatus(String status);
+
+    /**
+     * getExceptionメソッドはステップレベルバッチアーティファクトがバッチランタイムにスローした最後の例外を返します。
+     * @return 最後の例外
+     */
+    public Exception getException();
+
+    /*
+     * getMetricsメソッドはステップレベルメトリクスの配列を返します。
+     * これらのデータはコミットやスキップなどの計測値です。
+     * @see javax.batch.runtime.metric.Metric 標準のメトリクス定義
+     * @return metrics array
+     */
+    public Metric[] getMetrics();
+
+}
+
+```
+
+ *1 原文はjobになってるけどタブンstepだと思う。
+
+### 10.9.3 Metric
+
+```java
+package javax.batch.runtime;
+
+/**
+ * Metricインタフェースはバッチランタイムによって記録されるジョブメトリクスを定義します。
+ */
+public interface Metric {
+    public enum MetricType {READ_COUNT, WRITE_COUNT, COMMIT_COUNT,
+          ROLLBACK_COUNT, READ_SKIP_COUNT, PROCESS_SKIP_COUNT, FILTER_COUNT,
+          WRITE_SKIPCOUNT}
+
+    /**
+     * getNameメソッドはメトリクスのタイプを返します。
+     * @return メトリクスのタイプ
+     */
+    public MetricType getType();
+
+    /**
+     * getValueメソッドはメトリクスの値を返します。
+     * @return メトリクスの値
+     */
+    public long getValue();
+}
+
+```
+
+### 10.9.4 PartitionPlan
+
+```java
+package javax.batch.api.partition;
+
+import java.util.Properties;
+
+/**
+ * PartitionPlanは @PartitionMapper メソッドによって設定されるパーティーション処理情報を運搬するためのヘルパークラスです。
+ *
+ * PartitionPlanには下記が含まれます。
+ * <ol>
+ * <li>パーティーションインスタンスの数</li>
+ * <li>パーティーションを実行するスレッド数</li>
+ * <li>各パーティーションごとの置換プロパティ</li>
+ * </ol>
+ */
+public interface PartitionPlan {
+    
+    /**
+     * パーティーション数の設定。
+     * @param count パーティーション数の指定
+     */
+    public void setPartitions(int count);
+
+    /**
+     * 前回ジョブ実行時のパーティーション数をオーバーライドするかどうかを指定します。
+     * ステップのリスタート時にのみ適用され、デフォルトはfalseです。
+     * <p>
+     * falseが指定された場合、パーティーション数は前回実行時の値が使われ、新しいパーティーション数が現在の実行で設定されてもすべて無視されます。
+     * 加えて、前回ジョブ実行のパーティーション結果は記憶されており、未完了パーティーションのみが再処理されます。
+     * <p>
+     * trueが指定された場合、パーティーション数は現在の実行の値が使われ、今までのパーティーションの全結果は廃棄されます。
+     * 任意のリソースについて、前回実行時における中途の状態を取り消すかクリーンアップすることは、アプリケーションの責任です。
+     * PartitionReducerアーティファクトのrollbackPartitionedStepメソッドは、任意のパーティーションがクリーンアップ・フックを提供するための処理を開始する前に、リスタート中に呼ばれます。
+     */
+    public void setPartitionsOverride(boolean override);
+
+    /**
+     * パーティーションの現在値が設定をオーバーライドしているかを返します。
+     * @return 設定をオーバーライドしているかどう。あ
+     */
+    public boolean getPartitionsOverride();
+
+    /**
+     * スレッド数。
+     * デフォルトはゼロで、スレッド数とパーティーション数が等しいことを意味します。
+     * @param count スレッド数の指定
+     */
+    public void setThreads(int count);
+
+    /**
+     * パーティーションのセット用に置換プロパティオブジェクトの配列を設定する。
+     * @param props プロパティオブジェクト配列を指定
+     */
+    public void setPartitionProperties(Properties[] props);
+
+    /**
+     * パーティーション数の取得。
+     * @return パーティーション数
+     */
+    public int getPartitions();
+
+    /**
+     * スレッド数の取得。
+     * @return スレッド数
+     */
+    public int getThreads();
+
+    /**
+     * Partition Propertiesオブジェクトの配列を取得する。
+     * @return Partition Propertiesオブジェクトの配列
+     */
+    public Properties[] getPartitionProperties();
+}
+
+```
+
+```java
+package javax.batch.api.partition;
+
+import java.util.Properties;
+
+/**
+ * PartitionPlanImplクラスはPartitionPlanのベーシックな実装を提供します。
+ */
+public class PartitionPlanImpl implements PartitionPlan {
+    private int partitions= 0;
+    private boolean override= false;
+    private int threads= 0;
+    Properties[] partitionProperties= null;
+
+    @Override
+    public void setPartitions(int count) {
+        partitions= count;
+        // デフォルトのスレッド数はパーティーション数となる。
+        if (threads == 0) threads= count;
+    }
+    
+    @Override
+    public void setThreads(int count) {
+        threads= count;
+    }
+    
+    @Override
+    public void setPartitionsOverride(boolean override) {
+        this.override= override;
+    }
+
+    @Override
+    public boolean getPartitionsOverride() {
+        return override;
+    }
+
+    @Override
+    public void setPartitionProperties(Properties[] props) {
+        partitionProperties= props;
+    }
+
+    @Override
+    public int getPartitions() {
+        return partitions;
+    }
+
+    @Override
+    public int getThreads() {
+        return threads;
+    }
+
+    @Override
+    public Properties[] getPartitionProperties() {
+        return partitionProperties;
+    }
+}
+
+```
+
+### 10.9.5 BatchRuntime
+
+```java
+package javax.batch.runtime;
+
+/**
+ * BatchRuntimeはバッチランタイム環境を表現しています。
+ */
+import javax.batch.operations.JobOperator;
+
+/**
+ * BatchRuntimeはJSR 352のバッチランタイムを表現しています。
+ * JobOperatorインタフェースへのファクトリーアクセスを提供します。
+ */
+public class BatchRuntime {
+
+    /**
+     * getJobOperatorファクトリーメソッドはJobOperatorインタフェースのインスタンスを返します。
+     * @return JobOperatorインスタンス
+     */
+    public static JobOperator getJobOperator() {return null;}
+}
+
+```
+
+### 10.9.6 BatchStatus
+
+```java
+package javax.batch.runtime;
+
+/**
+ * BatchStatus enumはジョブの取り得るバッチステータスを定義します。
+ */
+public enum BatchStatus {STARTING, STARTED, STOPPING,
+                  STOPPED, FAILED, COMPLETED, ABANDONED }
+
+```
+
+### 10.9.7 JobOperator
+
+```java
+package javax.batch.operations;
+
+import java.util.List;
+import java.util.Set;
+import java.util.Properties;
+import javax.batch.runtime.JobExecution;
+import javax.batch.runtime.JobInstance;
+import javax.batch.runtime.StepExecution;
 
 
+/**
+ * JobOperatorはバッチジョブ操作のインターフェースを提供します。
+ * JobOperatorを通して、プログラムはジョブの開始・終了・リスタートが可能です。 
+ * 加えて、ジョブ履歴の検査、以前に実行したジョブと現在実行中ジョブの探索が可能です。
+ *
+ * JobOperatorインタフェースにはセキュリティ制約がありません。
+ * ただし、このインタフェースの実装者が独自のセキュリティスキーマでJobOperatorのメソッドを制限することは自由です。
+ * このインタフェースの実装者はJobSecurityExceptionを使用してセキュリティスキーマに基づいて制限される任意のメソッドを終了させるべきです。
+ */
+public interface JobOperator {
+    /**
+     * バッチランタイムが把握するすべてのジョブ名のsetを返します。
+     *
+     * @return ジョブ名のset
+     * @throws JobSecurityException
+     */
+    public Set<String> getJobNames() throws JobSecurityException;
+    
+    /**
+     * 指定された名前でジョブインスタンスの個数を返します。
+     *
+     * @param jobName ジョブ名
+     * @return 指定されたジョブ名のインスタンスの個数
+     * @throws NoSuchJobException
+     * @throws JobSecurityException
+     */
+     public int getJobInstanceCount(String jobName) throws
+        NoSuchJobException,
+        JobSecurityException;
+    
+    /**
+     * 指定された名前でジョブに属するすべてのジョブインスタンスを新しい順で返します。
+     *
+     * @param jobName ジョブ名
+     * @param start ジョブインスタンス全件リストから取得するための相対開始位置（ゼロ開始）を指定
+     * @param count ジョブインスタンス全件リストの開始位置から取得するジョブインスタンス数を指定
+     * @return JobInstanceのリスト
+     * @throws NoSuchJobException
+     * @throws JobSecurityException
+     */
+     public List<JobInstance> getJobInstances(String jobName, int start,
+       int count)throws NoSuchJobException, JobSecurityException;
+    
+    /**
+     * 指定された名前で実行中のジョブインスタンスの実行idを返します。
+     * @param jobName ジョブ名の指定
+     * @return 実行idのリスト
+     * @throws NoSuchJobException
+     * @throws JobSecurityException
+     */
+     public List<Long> getRunningExecutions(String jobName) throws
+       NoSuchJobException, JobSecurityException;
+    
+    
 
+}
+```
