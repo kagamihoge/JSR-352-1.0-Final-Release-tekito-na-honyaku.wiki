@@ -3230,10 +3230,294 @@ public interface JobOperator {
      * @throws NoSuchJobException
      * @throws JobSecurityException
      */
-     public List<Long> getRunningExecutions(String jobName) throws
+    public List<Long> getRunningExecutions(String jobName) throws
        NoSuchJobException, JobSecurityException;
     
+    /**
+     * 指定されたジョブインスタンスのジョブパラメータを返します。
+     * インスタンスが最初にstartメソッドで作成されたときに指定されたkey/valueペアです。
+     * 
+     * @param executionId パラメータを取得対象の実行ID
+     * @return key/valueジョブパラメータのPropertiesオブジェクト
+     * @throws NoSuchJobExecutionException
+     * @throws JobSecurityException
+     */
+    public Properties getParameters(long executionId)
+                throws NoSuchJobExecutionException, JobSecurityException;
+
+    /**
+     * 新規ジョブインスタンスの生成と最初の実行を開始をします。
+     *
+     * 注意点として、ジョブを定義するジョブXMLは、バッチランタイム実装が規定する方法に
+     * 従い、by nameで最初に検索されます。これは実装依存になるでしょう。
+     * もしジョブXMLがこの方法で見つからなかった場合、バッチランタイムは、現在の
+     * クラスローダーでMETA-INF/batch-jobsディレクトリから、リソースとして指定された
+     * ジョブXMLを検索します。
+     * META-INF/batch-jobsディレクトリ下のジョブXMLファイルはnaming conventionで
+     * "name".xmlに従い、"name"はjobXMLNameパラメータの値(下記参照)になります。
+     * 
+     * @param jobXMLName ジョブが定義されているジョブXMLの名前
+     * @param jobParameters ジョブXMLの属性置換(attribute substitution)のためのkeywork/valueペア
+     * @return ジョブ実行ID
+     * @throws JobStartException
+     * @throws JobSecurityException
+     */
+    public long start(String jobXMLName, Properties jobParameters) throws
+      JobStartException, JobSecurityException;
+
+    /**
+     * failedかstoppedしたジョブインスタンスをリスタートします。
+     *
+     * @param executionId リスタートする実行を指定する。最新の実行でなければなりません。
+     * @param restartParameters ジョブXMLの属性置換のためのkeywork/valueペア
+     * @return 新しい実行ID
+     * @throws JobExecutionAlreadyCompleteException
+     * @throws NoSuchJobExecutionException
+     * @throws JobExecutionNotMostRecentException,
+     * @throws JobRestartException
+     * @throws JobSecurityException
+     */
+    public long restart(long executionId, Properties restartParameters)
+                throws JobExecutionAlreadyCompleteException,
+    }
+
+    /**
+     * 実行中のジョブを停止するリクエストをします。
+     * このメソッドはジョブ実行停止の通知したあとreturnします。ジョブ実行の正常停止は
+     * 非同期に行われます。
+     * 注意点として、JobOperatorはジョブ停止を保証しません。行儀の悪いバッチアプリケーション
+     * が制御を離さない可能性があるためです。
+     * <p>
+     * パーティーション化batchletステップでは、アクティブでパーティーション処理中の
+     * 各スレッドでBatchletのstopメソッドが呼びだれます。
+     * 
+     * @param executionId 停止するジョブ実行を指定。実行中のジョブ実行でなければならない。
+     * @throws NoSuchJobExecutionException
+     * @throws JobExecutionNotRunningException
+     * @throws JobSecurityException
+     */
+    public void stop(long executionId) throws NoSuchJobExecutionException,
+    JobExecutionNotRunningException, JobSecurityException;
+
+    /**
+     * バッチステータスをABANDONEDに設定します。インスタンスは一つも実行していない
+     * 必要があります。
+     * <p>
+     * 注意点として、ABANDONEDな実行はリスタート不可能です。
+     *
+     * @param executionId abandonするジョブ実行
+     * @throws NoSuchJobExecutionException
+     * @throws JobExecutionIsRunningException
+     * @throws JobSecurityException
+     */
+    public void abandon(long executionId) throws
+    NoSuchJobExecutionException,
+    JobExecutionIsRunningException, JobSecurityException;
+
+    /**
+     * 指定された実行IDのジョブインスタンスを返します。
+     *
+     * @param executionId ジョブ実行の指定
+     * @return ジョブインスタンス
+     * @throws NoSuchJobExecutionException
+     * @throws JobSecurityException
+     */
+    public JobInstance getJobInstance(long executionId) throws
+    NoSuchJobExecutionException, JobSecurityException;
     
+    /**
+     * 指定されたジョブイスタンスに属するすべてのジョブ実行を返します。
+     *
+     * @param jobInstance ジョブインスタンスの指定
+     * @return ジョブ実行のリスト
+     * @throws NoSuchJobInstanceException
+     * @throws JobSecurityException
+     */
+    public List<JobExecution> getJobExecutions(JobInstance instance) throws
+      NoSuchJobInstanceException, JobSecurityException;
+    
+    /**
+     * 指定された実行IDのジョブ実行を返します。
+     *
+     * @param executionId ジョブ実行の指定
+     * @return ジョブ実行
+     * @throws NoSuchJobExecutionException
+     * @throws JobSecurityException
+     */
+    public JobExecution getJobExecution(long executionId) throws
+      NoSuchJobExecutionException, JobSecurityException;
+
+    /**
+     * 指定された実行IDのStepExecutionsを返します。
+     *
+     * @param executionId ジョブ実行の指定
+     * @return ステップ実行のリスト（順序保障無し）
+     * @throws NoSuchJobExecutionException
+     * @throws JobSecurityException
+     */
+    public List<StepExecution> getStepExecutions(long jobExecutionId)
+    throws NoSuchJobExecutionException, JobSecurityException;
 
 }
+
 ```
+
+### 10.9.8 JobInstance
+
+```java
+package javax.batch.runtime;
+
+public interface JobInstance {
+    /**
+     * このJobInstanceのユニークなIDを取得します。
+     * @return インスタンスID
+     */
+    public long getInstanceId();
+    
+    /**
+     * ジョブ名の取得。
+     * @return <job>の'id'属性値
+     */
+    public String getJobName();
+}
+
+```
+
+### 10.9.9 JobExecution
+
+```java
+package javax.batch.runtime;
+
+import java.util.Date;
+import java.util.Properties;
+
+public interface JobExecution {
+    /**
+     * このJobExecutionのユニークなIDを取得します。
+     * @return 実行ID
+     */
+    public long getExecutionId();
+    /**
+     * ジョブ名の取得。
+     * @return <job>の'id'属性値
+     */
+    public String getJobName();
+    /**
+     * この実行のバッチステータスを取得します。
+     * @return バッチステータス値
+     */
+    public BatchStatus getBatchStatus();
+    /**
+     * STARTEDステータスになった時間の取得。
+     * @return date (time)
+     */
+    public Date getStartTime();
+    /**
+     * COMPLETED, STOPPED, FAILED終了ステータスになった時間の取得。
+     * @return date (time)
+     */
+    public Date getEndTime();
+    /**
+     * 完了ステータスの取得。
+     * @return 完了ステータス.
+     */
+    public String getExitStatus();
+    /**
+     * 実行が作成された時間の取得。
+     * @return date (time)
+     */
+    public Date getCreateTime();
+    /**
+     * 実行が最後に更新された時間の取得。
+     * @return date (time)
+     */
+    public Date getLastUpdatedTime();
+    /**
+     * この実行のジョブパラメータの取得。
+     * @return ジョブパラメータ
+     */
+    public Properties getJobParameters();
+
+}
+
+```
+
+### 10.9.10 StepExecution
+
+```java
+package javax.batch.runtime;
+
+import java.util.Date;
+import java.io.Serializable;
+
+public interface StepExecution {
+    /**
+     * StepExecutionのユニークIDの取得。
+     * @return StepExecution id
+     */
+    public long getStepExecutionId();
+    /**
+     * ステップ名の取得。
+     * @return <step>の'id'属性
+     */
+    public String getStepName();
+    /**
+     * ステップ実行のバッチステータスの取得。
+     * @return batch status.
+     */
+    public BatchStatus getBatchStatus();
+    /**
+     * このステップが開始された時間の取得。
+     * @return date (time)
+     */
+    public Date getStartTime();
+    /**
+     * このステップが終了した時間の取得。
+     * @return date (time)
+     */
+    public Date getEndTime();
+    /**
+     * ステップの完了ステータスの取得。
+     * @return exit status
+     */
+    public String getExitStatus();
+    /**
+     * ユーザ永続データの取得。
+     * @return persistent data
+     */
+    public Serializable getUserPersistentData();
+    /**
+     * ステップのメトリクスの取得。
+     * @return array of metrics
+     */
+    public Metric[] getMetrics();
+}
+
+```
+
+### 10.9.11 Batch Exception Classes
+この仕様はjavax.batch.operationsパッケージでバッチ例外クラスを定義します。注意点として、すべてのバッチ例外はBatchRuntimeExceptionクラスをベースとしたサブクラスで、このベースクラスはjava.lang.RuntimeExceptionのサブクラスになります。以下のバッチ例外クラスが定義されます。
+
+1. JobExecutionAlreadyCompleteException
+1. JobExecutionIsRunningException
+1. JobExecutionNotMostRecentException
+1. JobExecutionNotRunningException
+1. JobRestartException
+1. JobSecurityException
+1. JobStartException
+1. NoSuchJobException
+1. NoSuchJobExecutionException
+1. NoSuchJobInstanceException
+
+# 11 Job Runtime Lifecycle
+以降の節ではアーティファクトメソッドの呼び出し順序について説明します。以下のような単純なシンボルを使用して呼び出し順序について示します。
+
+|シンボル|意味|
+|----|----|
+|```<action>```|バッチランタイムによって実行されるアクション|
+|<->method|バッチランタイムによるバッチアーティファクトメソッドの呼び出し
+|[method]|オプションのメソッド|
+|// comment|振る舞いに対するコメント|
+|LABEL:|フロー制御コメントに使用されるラベル|
+
+## 11.1 Batch Artifact Lifecycle
