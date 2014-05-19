@@ -1127,7 +1127,7 @@ step終了時の動作はtransition要素のfail, end, stopを使用したジョ
 バッチランタイムはパーティーションごとにStepContextのクローンを保持し続けます。パーティーションを処理するスレッド上で動作するどのバッチアーティファクトでも、StepContextクローンを通して別々の完了ステータスを設定できます。パーティーションcollectorが別々の完了ステータスをstepの最終完了ステータスへと集約するために使用される場合を除いて、それらの完了ステータスは無視されます。
 
 ## 8.8 Job XML Substitution
-ジョブXMLは任意の属性値の一部を代替させる仕組みをサポートしています。以下のEL式はすべての属性でサポトートされています。
+ジョブXMLは任意の属性値の一部を置換する仕組みをサポートしています。以下のEL式はすべての属性でサポトートされています。
 
 ```xml
 <attribute-value> ::= ' " ' <principle-value-expression> [<default-expression>] ' " '
@@ -1149,9 +1149,9 @@ step終了時の動作はtransition要素のfail, end, stopを使用したジョ
 <string-literal> 妥当なXML文字列のことです。
 
 ### 8.8.1 Substitution Processing Rules
-代替表現(Substitution expressions)はjobの開始時とリスタート時の両方で処理されます。すべての代替表現はjobが開始かリスタートされる前に解決されていなければなりません。ただし、遅延解決(deferred resolution)のpartitionPlan操作は除きます。詳細は8.8.1.4を参照してください。代替表現の解決後、得られたXMLドキュメントは13節で概要が記されているジョブ定義言語XSDに従って妥当性のチェックが行われます。
+置換表現(Substitution expressions)はjobの開始時とリスタート時の両方で処理されます。すべての置換表現はjobが開始かリスタートされる前に解決されていなければなりません。ただし、遅延解決(deferred resolution)されるpartitionPlan操作は除きます。詳細は8.8.1.4を参照してください。置換表現の解決後、得られたXMLドキュメントは、13章で概要が記されているジョブ定義言語のXSDに従って、妥当性のチェックが行われます。
 
-代替表現は、パラメーター名の指定や代替表現演算子を通して、ジョブパラメーターやジョブプロパティを参照可能です。この名前は、一般的には"ターゲット名(target name)"という代替表現の文法で呼ばれています。代替表現演算子は4つあります。
+置換表現は、パラメーター名の指定や置換表現演算子経由のプロパティを使用して、ジョブパラメーターやジョブプロパティを参照可能です。この名前は、一般的には"ターゲット名(target name)"という置換表現の文法で呼ばれています。置換表現演算子は4つあります。
 
 1. jobParameters - ジョブパラメーターからnamedパラメーターを使用するために指定する。
 1. jobProperties - ジョブプロパティの中からnamedプロパティを使用するために指定する。
@@ -1159,14 +1159,14 @@ step終了時の動作はtransition要素のfail, end, stopを使用したジョ
 1. partitionPlan - パーティーションstepのpartition planからnamedプロパティを使用するために指定する。
 
 #### 8.8.1.1 jobParameters Substitution Operator
-jobParameters代替表現演算子は指定されたターゲット名のジョブパラメータ値を解決します。
+jobParametersの置換演算子は指定されたターゲット名のジョブパラメータ値を解決します。
 
 #### 8.8.1.2 jobProperties Substitution Operator
-jobProperties代替表現演算子は指定されたターゲット名のジョブプロパティ値を、指定されたターゲット名が見つかるまでスコープの最も内側から外側へ定義されたプロパティを再帰的に探索することによって、解決します。
+jobPropertiesの置換演算子は指定されたターゲット名のジョブプロパティ値を、指定されたターゲット名がスコープの最も内側から外側へと見つかるまで、定義されたプロパティを再帰的に探索することによって、解決します。
 
 例:
 
-バッチランタイムは以下のようにしてjobProperties代替表現演算子の解決を試みます。まずchunk定義のchunkプロパティを検索し、その次に（もし存在すれば）stepプロパティを探索し、その次に（もし存在すれば）jobプロパティを検索します。検索は指定されたターゲット名が最初に発見されたところで停止します。
+バッチランタイムは以下のようにしてjobProperties置換演算子の解決を試みます。まずchunk定義のchunkプロパティを検索し、その次に（もし存在すれば）stepプロパティを探索し、その次に（もし存在すれば）jobプロパティを検索します。検索は指定されたターゲット名が最初に発見されたところで停止します。
 
 ```xml
 <job id="job1">
@@ -1186,10 +1186,10 @@ jobProperties代替表現演算子は指定されたターゲット名のジョ�
 "infile.name"プロパティの値は解決されて"postings.txt"になります。
 
 #### 8.8.1.3 systemProperties Substitution Operator
-systemProperties代替表現演算子は指定されたターゲット名のシステムプロパティを解決します。
+systemPropertiesの置換演算子は指定されたターゲット名のシステムプロパティを解決します。
 
 #### 8.8.1.4 partitionPlan Substitution Operator
-partitionPlan代替表現演算子は指定されたターゲット名のpartition planプロパティをPartitionMapperが返すPartitionPlanから解決します。Partition planプロパティのスコープはpartition planが定義されたstepのみです。partitionPlan演算子はパーティーション実行が始まる前に各パーティションごとにそれぞれ解決されます。
+partitionPlanの置換演算子は、PartitionMapperが返すPartitionPlanで指定されるターゲット名で、partition planのプロパティ値を解決します。Partition planプロパティのスコープは、partition planが定義されるstepのみです。partitionPlan演算子は、パーティーション実行開始前に、各パーティションそれぞれで解決されます。
 
 例として下記のようにjob1でjobが与えられる場合:
 
@@ -1232,30 +1232,30 @@ public class MyMapper implements PartitionMapper {
 }
 ```
 
-step1のchunkはパーティーション2つで実行され、itemReaderのプロパティ"infile.name"はパーティーション0と1により"file0.txt"と"file1.txt"に解決されます。
+step1のchunkは2つのパーティーションで実行され、itemReaderのプロパティ"infile.name"は、パーティーション0と1で"file0.txt"と"file1.txt"に解決されます。
 
 #### 8.8.1.5 Substitution Expression Default
-代替表現には"?:"演算子を使用してデフォルト値を使えます。代替表現が空文字""に解決される場合には、デフォルトが適用されます。
+置換表現には"?:"演算子を使用してデフォルト値を設定できます。このデフォルトは、もし置換の値表現が空文字""に解決される場合、適用されます。
 
 #### 8.8.1.6 Property Resolution Rule
-代替表現演算子で定義されるプロパティは代替表現で使用される前に定義されている必要があります。
+置換演算子に指定するプロパティは、置換表現で使用する前に定義しておく必要があります。
 
 例:
 
 * 解決可能なプロパティ参照(Resolvable Property Reference)
 
-バッチランタイムはプロパティへの代替参照が定義済みの場合に解決できます。以下の例では、プロパティ"tmpfile.name"で使用される前にプロパティ"infile.name"が定義されています。これは解決可能な参照です。例:
+バッチランタイムは置換参照を定義済みのプロパティへ解決します。以下の例では、"infile.name"プロパティが、"tmpfile.name"プロパティの整形に使用される前に、定義されています。例:
 
 ```xml
 <property name="infile.name" value="in.txt" />
 <property name="tmpfile.name" value="#{jobProperties['infile.name']}.tmp" />
 ```
 
-バッチランタイムは指定されたプロパティ参照が解決された値で解決可能な参照を解決します。
+バッチランタイムは、指定プロパティの参照を解決した値で、解決可能な参照を解決します。
 
 * 解決不能なプロパティ参照(Unresolvable Property Reference)
 
-バッチランタイムはプロパティへの代替参照が定義済みでない場合に解決できません。以下の例では、プロパティ"tmpfile.name"で使用された後にプロパティ"infile.name"が定義されています。これは解決不能な参照です。例:
+バッチランタイムはプロパティが参照後に定義される置換参照を解決しません。以下の例では、"infile.name"プロパティが、"tmpfile.name"プロパティの整形に使用された後に、定義されています。
 
 ```xml
 <property name="tmpfile.name" value="in.txt#{jobProperties[''infile.name]}" />
@@ -1265,10 +1265,10 @@ step1のchunkはパーティーション2つで実行され、itemReaderのプ�
 バッチランタイムはXMLの解決不能な参照は空文字""として解決します。
 
 #### 8.8.1.7 Undefined Target Name Rule
-代替表現演算子が未定義のターゲット名を指定するとXML上で空文字が割り当てられます。
+未定義のターゲット名を指定する置換表現演算子は、XML上で空文字が割り当てられます。
 
 #### 8.8.1.8 Job Restart Rule
-jobパラメータはjobのリスタート時に指定可能です。代替表現の解決はリスタートごとに行われます。jobリスタート間でジョブXML属性で使われている値を変更することが可能です。すべての代替表現は最初の開始時もリスタート時も同じ方法で解決します。ただ、パーティーションstepのパーティーション数には特別なルールが存在します。
+jobパラメータはjobのリスタート時に指定可能です。置換表現の解決はリスタートごとに発生します。つまり、jobリスタートごとに、jobXMLの属性へ新しい値を適用可能です。置換表現の解決は、初回実行時もリスタート時も同様な方法で処理されます。ただし、パーティーションstepのパーティーション数には特別ルールが存在します。
 
 <U>partition planにおけるパーティーション数</U>
 
