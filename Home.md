@@ -2,9 +2,9 @@ jbatch仕様のテキトーな翻訳。全部訳せるかどーかシランけ�
 
 なお、俺のテキトーな翻訳が間違っておりそれを基に何らかの不利益を被ったとしても、なんも責任は負えないのでよろしく、どうぞ。
 
-TODO substitution 置換と訳す
-TODO stepにするかステップにするか
-
+* TODO substitution 置換と訳す
+* TODO stepにするかステップにするか
+* カタカナでいいようなきもするけど、batchletは違和感が…
 
 https://jcp.org/aboutJava/communityprocess/final/jsr352/index.html
 の
@@ -3868,4 +3868,41 @@ public interface StepExecution {
 ```
 
 ## 11.13 Stop Processing
+JobOperator.stopは実行中のジョブを停止します。もしstopが呼び出されたときにステップが実行中の場合、バッチランタイムは以下のアクションを起こします。
 
+<u>チャンクステップ</u>
+
+ジョブとステップのバッチステータスはSTOPPINGになります。注意点として、バッチランタイムはステップが終了することを保証しません。バッチランタイムはread/process/write chunk処理ループをインタラプトしようと試み、ステップに現在のアイテム処理を停止することを許可します。この意味するところは、読み込まれてprocessor設定があれば処理された現在のアイテム、現在までにバッファーされたアイテム、がもしあれば、現在のアイテムを含めて書き込みが行われます。もしチャンクタイプのステップに設定されたバッチアーティファクトがバッチランタイムにreturnする場合は、期待通りに、ジョブとステップのバッチステータスはSTOPPEDになります。
+
+<u>Batchlet Step</u>
+
+ジョブとバッチステータスはSTOPPINGになります。バッチランタイムはbatchletのstopメソッドを呼び出します。注意点として、バッチランタイムはbatchletが実際に終了することを保証しません。ただし、行儀のよいbatchletはその限りではありません。もしbatchletがバッチランタイムにreturnする場合、ジョブとステップのバッチステータスはSTOPPEDになります。
+
+パーティーション化<u>batchle</u>ステップにおいては、batchletのstopメソッドがアクティブでパーティーション処理をしている個々のスレッド上で呼び出されます。
+
+# 12 Batch XML XSD
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" 
+    targetNamespace="http://xmlns.jcp.org/xml/ns/javaee"
+    mlns:jbatch="http://xmlns.jcp.org/xml/ns/javaee" version="1.0">
+    <xs:element name="batch-artifacts" type="jbatch:BatchArtifacts" />
+    <xs:complexType name="BatchArtifacts">
+        <xs:sequence>
+            <xs:element name="ref" type="jbatch:BatchArtifactRef" minOccurs="0" maxOccurs="unbounded" />
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="BatchArtifactRef">
+        <xs:attribute name="id" use="required" type="xs:string" />
+        <xs:attribute name="class" use="required" type="xs:string" />
+    </xs:complexType>
+</xs:schema>
+
+```
+
+# 13 Job Specification Language
+XMLスキーマで定義されたジョブ定義言語（Job Specification Language:JSL）のディレクティブにより記述されたジョブは、おおむねジョブXML(Job XML)とも呼称されます。
+
+## 13.1 Validation Rules
+バッチランタイムは
