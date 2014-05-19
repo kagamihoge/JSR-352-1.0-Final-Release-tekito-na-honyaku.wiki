@@ -23,10 +23,10 @@ http://jcp.org/aboutJava/communityprocess/final/jsr352/index.html
 
 Spec Leadは、ライセンス可能著作権の下で取り消し不能なライセンスに、恒久的で、非独占の、ワールドワイドな、全額払い込み(fully paid-up)の、著作権使用料無料の許可を与えます。また、下記を条件として、仕様実装過程における違反回避が技術的に実現可能な方法が無い特許クレームに応じます。
 
-a. 要求されるインタフェースと機能を含む、仕様の完全な実装。
-a. 仕様の名前空間を、修正、サブセット、スーパーセットまたは拡張をしていない。
-a. この仕様のTCKをパスしている。
-a. 仕様の要求部分を実装するための任意の特許と互恵的なライセンス(reciprocal license)を結ぶ。また、Java Specification Participation Agreementの6.A節の規定と整合性が取れている必要がある。
+1. 要求されるインタフェースと機能を含む、仕様の完全な実装。
+1. 仕様の名前空間を、修正、サブセット、スーパーセットまたは拡張をしていない。
+1. この仕様のTCKをパスしている。
+1. 仕様の要求部分を実装するための任意の特許と互恵的なライセンス(reciprocal license)を結ぶ。また、Java Specification Participation Agreementの6.A節の規定と整合性が取れている必要がある。
 
 （途中）
 
@@ -2554,8 +2554,11 @@ import javax.batch.runtime.BatchStatus;
 
 /**
  * PartitionAnalyzerは各パーティーションからの最終結果とデータを処理するために制御が渡されます。
- * PartitionCollectorがステップに設定されている場合、PartitionAnalyzerはpartition collectorから結果とデータ処理のために制御が渡されます。
- * 別々のPartitionCollectorインスタンスがステップパーティーションを処理する個々のスレッドで呼び出される限り、単一のPartitionAnalyzerインスタンスが単一のスレッドで動作し、一貫性のあるスレッドで毎回呼び出されます。
+ * PartitionCollectorがステップに設定されている場合、PartitionAnalyzerはpartition collectorから
+ * 結果とデータ処理のために制御が渡されます。
+ * 別々のPartitionCollectorインスタンスがステップパーティーションを処理する個々のスレッドで
+ * 呼び出される限り、単一のPartitionAnalyzerインスタンスが単一のスレッドで動作し、一貫性のある
+ * スレッドで毎回呼び出されます。
  * 
  */
 public interface PartitionAnalyzer {
@@ -3045,12 +3048,16 @@ public interface PartitionPlan {
      * 前回ジョブ実行時のパーティーション数をオーバーライドするかどうかを指定します。
      * ステップのリスタート時にのみ適用され、デフォルトはfalseです。
      * <p>
-     * falseが指定された場合、パーティーション数は前回実行時の値が使われ、新しいパーティーション数が現在の実行で設定されてもすべて無視されます。
+     * falseが指定された場合、パーティーション数は前回実行時の値が使われ、
+     * 新しいパーティーション数が現在の実行で設定されてもすべて無視されます。
      * 加えて、前回ジョブ実行のパーティーション結果は記憶されており、未完了パーティーションのみが再処理されます。
      * <p>
-     * trueが指定された場合、パーティーション数は現在の実行の値が使われ、今までのパーティーションの全結果は廃棄されます。
-     * 任意のリソースについて、前回実行時における中途の状態を取り消すかクリーンアップすることは、アプリケーションの責任です。
-     * PartitionReducerアーティファクトのrollbackPartitionedStepメソッドは、任意のパーティーションがクリーンアップ・フックを提供するための処理を開始する前に、リスタート中に呼ばれます。
+     * trueが指定された場合、パーティーション数は現在の実行の値が使われ、今までの
+     * パーティーションの全結果は廃棄されます。
+     * 任意のリソースについて、前回実行時における中途の状態を取り消すか
+     * クリーンアップすることは、アプリケーションの責任です。
+     * PartitionReducerアーティファクトのrollbackPartitionedStepメソッドは、
+     * 任意のパーティーションがクリーンアップ・フックを提供するための処理を開始する前に、リスタート中に呼ばれます。
      */
     public void setPartitionsOverride(boolean override);
 
@@ -3944,16 +3951,21 @@ XMLスキーマで定義されたジョブ定義言語（Job Specification Langu
 
 ```xml
 <?xml version='1.0' encoding='utf-8'?>
-<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementformdefault="qualified" targetnamespace="http://xmlns.jcp.org/xml/ns/javaee" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" version="1.0">
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    elementformdefault="qualified" targetnamespace="http://xmlns.jcp.org/xml/ns/javaee"
+    xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" version="1.0">
     <xs:annotation>
         <xs:documentation>
-            Job Specification Language (JSL) specifies a job, its steps, and directs their execution. JSL also can be referred to as "Job XML".
+            Job Specification Language (JSL) specifies a job, its steps, and directs their
+            execution. JSL also can be referred to as "Job XML".
         </xs:documentation>
     </xs:annotation>
     <xs:simpletype name="artifactRef">
         <xs:annotation>
             <xs:documentation>
-                This is a helper type. Though it is not otherwise called out by this name in the specification, it captures the fact that the xs:string value refers to a batch artifact, across numerous other JSL type definitions.
+                This is a helper type. Though it is not otherwise called out by this name
+                in the specification, it captures the fact that the xs:string value refers 
+                to a batch artifact, across numerous other JSL type definitions.
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -3962,22 +3974,24 @@ XMLスキーマで定義されたジョブ定義言語（Job Specification Langu
     <xs:complextype name="Job">
         <xs:annotation>
             <xs:documentation>
-                The type of a job definition, whether concrete or
-abstract. This is the type of the root element of any JSL document.
+                The type of a job definition, whether concrete or abstract. 
+                This is the type of the root element of any JSL document.
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
             <xs:element name="properties" type="jsl:Properties" minoccurs="0" maxoccurs="1">
                 <xs:annotation>
                     <xs:documentation>
-                        The job-level properties, which are accessible via the JobContext.getProperties() API in a batch artifact.
+                        The job-level properties, which are accessible via the 
+                        JobContext.getProperties() API in a batch artifact.
                     </xs:documentation>
                 </xs:annotation>
             </xs:element>
             <xs:element name="listeners" type="jsl:Listeners" minoccurs="0" maxoccurs="1">
                 <xs:annotation>
                     <xs:documentation>
-                        Note that "listeners" sequence order in XML does not imply order of execution by the batch runtime, per the specification.
+                        Note that "listeners" sequence order in XML does not imply order of 
+                        execution by the batch runtime, per the specification.
                     </xs:documentation>
                 </xs:annotation>
             </xs:element>
@@ -4002,8 +4016,8 @@ abstract. This is the type of the root element of any JSL document.
     <xs:element name="job" type="jsl:Job">
         <xs:annotation>
             <xs:documentation>
-                The definition of an job, whether concrete or abstract. This is the
-type of the root element of any JSL document.
+                The definition of an job, whether concrete or abstract. 
+                This is the type of the root element of any JSL document.
             </xs:documentation>
         </xs:annotation>
     </xs:element>
@@ -4048,7 +4062,10 @@ type of the root element of any JSL document.
     <xs:group name="TransitionElements">
         <xs:annotation>
             <xs:documentation>
-                This grouping provides allows for the reuse of the 'end', 'fail', 'next', 'stop' element sequences which may appear at the end of a 'step', 'flow', 'split' or 'decision'. The term 'TransitionElements' does not formally appear in the spec, it is a schema convenience.
+                This grouping provides allows for the reuse of the 
+                'end', 'fail', 'next', 'stop' element sequences which may appear at the end of a
+                'step', 'flow', 'split' or 'decision'. The term 'TransitionElements' does not 
+                formally appear in the spec, it is a schema convenience.
             </xs:documentation>
         </xs:annotation>
         <xs:choice>
@@ -4135,7 +4152,8 @@ type of the root element of any JSL document.
             <xs:element name="listeners" type="jsl:Listeners" minoccurs="0" maxoccurs="1">
                 <xs:annotation>
                     <xs:documentation>
-                        Note that "listeners" sequence order in XML does not imply order of execution by the batch runtime, per the specification.
+                        Note that "listeners" sequence order in XML does not imply order of 
+                        execution by the batch runtime, per the specification.
                     </xs:documentation>
                 </xs:annotation>
             </xs:element>
@@ -4187,37 +4205,60 @@ type of the root element of any JSL document.
         <xs:attribute name="checkpoint-policy" use="optional" type="xs:string">
             <xs:annotation>
                 <xs:documentation>
-                    Specifies the checkpoint policy that governs commit behavior for this chunk. Valid values are: "item" or "custom". The "item" policy means the chunk is checkpointed after a specified number of items are processed. The "custom" policy means
-the chunk is checkpointed according to a checkpoint algorithm implementation. Specifying "custom" requires that the checkpoint-algorithm element is also specified. It is an optional attribute. The default policy is "item". However, we chose not to define a schema-specified default for this attribute.
+                    Specifies the checkpoint policy that governs commit behavior for this chunk. 
+                    Valid values are: "item" or "custom". The "item" policy means the chunk is 
+                    checkpointed after a specified number of items are processed. 
+                    The "custom" policy means the chunk is checkpointed according to a checkpoint 
+                    algorithm implementation. Specifying "custom" requires that the 
+                    checkpoint-algorithm element is also specified. It is an optional attribute. 
+                    The default policy is "item". 
+                    However, we chose not to define a schema-specified default for this attribute.
                 </xs:documentation>
             </xs:annotation>
         </xs:attribute>
         <xs:attribute name="item-count" use="optional" type="xs:string">
             <xs:annotation>
                 <xs:documentation>
-                    Specifies the number of items to process per chunk when using the item checkpoint policy. It must be valid XML integer. It is an optional attribute. The default is 10. The item-count attribute is ignored for "custom" checkpoint policy. However, to make it easier for implementations to support JSL inheritance we abstain from defining a schema-specified default for this attribute.
+                    Specifies the number of items to process per chunk when using the item 
+                    checkpoint policy. It must be valid XML integer. 
+                    It is an optional attribute. The default is 10. The item-count attribute is 
+                    ignored for "custom" checkpoint policy. However, to make it easier for 
+                    implementations to support JSL inheritance we abstain from defining a 
+                    schema-specified default for this attribute.
                 </xs:documentation>
             </xs:annotation>
         </xs:attribute>
         <xs:attribute name="time-limit" use="optional" type="xs:string">
             <xs:annotation>
                 <xs:documentation>
-                    Specifies the amount of time in seconds before taking a checkpoint for the item checkpoint policy. It must be valid XML integer. It is an optional attribute. The default is 0, which means no limit. However, to make it easier for implementations to support JSL inheritance we abstain from defining a schema-specified default for this attribute.
-When a value greater than zero is specified, a checkpoint is taken when time-limit is reached or item-count items have been processed, whichever comes first. The time-limit attribute is ignored for "custom" checkpoint policy.
+                    Specifies the amount of time in seconds before taking a checkpoint for 
+                    the item checkpoint policy. It must be valid XML integer. 
+                    It is an optional attribute. The default is 0, which means no limit. 
+                    However, to make it easier for implementations to support JSL inheritance 
+                    we abstain from defining a schema-specified default for this attribute.
+                    When a value greater than zero is specified, a checkpoint is taken 
+                    when time-limit is reached or item-count items have been processed, 
+                    whichever comes first. The time-limit attribute is ignored for 
+                    "custom" checkpoint policy.
                 </xs:documentation>
             </xs:annotation>
         </xs:attribute>
         <xs:attribute name="skip-limit" use="optional" type="xs:string">
             <xs:annotation>
                 <xs:documentation>
-                    Specifies the number of exceptions a step will skip if any configured skippable exceptions are thrown by chunk processing. It must be a valid XML integer value. It is an optional attribute. The default is no limit.
+                    Specifies the number of exceptions a step will skip if any configured 
+                    skippable exceptions are thrown by chunk processing. It must be a valid 
+                    XML integer value. It is an optional attribute. The default is no limit.
                 </xs:documentation>
             </xs:annotation>
         </xs:attribute>
         <xs:attribute name="retry-limit" use="optional" type="xs:string">
             <xs:annotation>
                 <xs:documentation>
-                    Specifies the number of times a step will retry if any configured retryable exceptions are thrown by chunk processing. It must be a valid XML integer value. It is an optional attribute. The default is no limit.
+                    Specifies the number of times a step will retry if any configured 
+                    retryable exceptions are thrown by chunk processing. 
+                    It must be a valid XML integer value. It is an optional attribute. 
+                    The default is no limit.
                 </xs:documentation>
             </xs:annotation>
         </xs:attribute>
