@@ -13,3 +13,18 @@ Final Release
 
 Chris Vignola  
 18 April 2013
+
+* [[1 License]]
+* [[2 Acknowledgements]]
+* [[3 Forward]]
+* [[4 Table of Contents]]
+* [[5 Introduction to JSR 352]]
+* [[6 Applicability of Specification]]
+* [[7 Domain Language of Batch]]
+* [[8 Job Specification Language]]
+* [[9 Batch Programming Model]]
+* [[10 Batch Runtime Specification]]
+* [[11 Job Runtime Lifecycle]]
+* [[12 Batch XML XSD]]
+* [[13 Job Specification Language]]
+* [[14 Credits]]
