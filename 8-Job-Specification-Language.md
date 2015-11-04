@@ -47,13 +47,15 @@ job実行をインターセプトするためにジョブレベルリスナー�
 文法:
 
 ```xml
-<properties
+<properties>
     <property name="{property-name}" value="{name-value}"/>
 </properties>
 ```
 
 入力:
 
+| | |
+|----|----|
 |name|そのスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。必須項目。|
 |value|プロパティ名に対応する値を指定します。妥当なXML文字列でなければなりません。必須項目。|
 
@@ -371,13 +373,15 @@ batchlet要素はタスク指向バッチステップ(task-oriented batch step)�
 文法:
 
 ```xml
-<properties
+<properties>
     <property name="{property-name}" value="{name-value}"/>
 </properties>
 ```
 
 入力:
 
+| | |
+|----|----|
 |name|そのスコープ内でユニークなプロパティ名を指定します。妥当なXML文字列でなければなりません。必須項目。|
 |value|namedプロパティ名に対応する値を指定します。妥当なXML文字列でなければなりません。必須項目。|
 
@@ -409,7 +413,7 @@ batchlet要素はタスク指向バッチステップ(task-oriented batch step)�
 文法:
 
 ```xml
-<properties
+<properties>
     <property name="{property-name}" value="{name-value}"/>
 </properties>
 ```
@@ -579,7 +583,7 @@ partition mapperはパーティーションステップのスレッド数とパ�
 文法:
 
 ```xml
-<properties
+<properties>
     <property name="{property-name}" value="{name-value}"/>
 </properties>
 ```
